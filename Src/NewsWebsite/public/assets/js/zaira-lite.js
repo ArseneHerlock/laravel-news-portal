@@ -66,17 +66,16 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
     if (e.target.closest('.menu-tigger')) {
-      document.querySelector('.offCanvas-menu, .offCanvas-wrap')?.classList.add('active');
-      document.querySelector('.offCanvas-overlay')?.classList.add('active');
+      document.body.classList.add('mobile-menu-visible');
     }
-    if (e.target.closest('.offCanvas-close, .offCanvas-toggle, .offCanvas-overlay')) {
+    if (e.target.closest('.offCanvas-close, .offCanvas-overlay')) {
       document.querySelector('.offCanvas-menu, .offCanvas-wrap')?.classList.remove('active');
       document.querySelector('.offCanvas-overlay')?.classList.remove('active');
     }
     if (e.target.closest('.mobile-nav-toggler')) {
       document.body.classList.add('mobile-menu-visible');
     }
-    if (e.target.closest('.mobile-menu .close-btn, .mobile-menu .menu-backdrop, .tgmobile__menu .close-btn, .tgmobile__menu-backdrop')) {
+    if (e.target.closest('.mobile-menu .close-btn, .menu-backdrop, .tgmobile__menu .close-btn, .tgmobile__menu-backdrop')) {
       document.body.classList.remove('mobile-menu-visible');
     }
     if (e.target.closest('.search-open-btn')) {

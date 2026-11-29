@@ -15,16 +15,17 @@ class AuthController extends Controller
 {
     public function showUserLogin(): View
     {
-        return view('auth.user-login');
+        return view('auth.portal-login', [
+            'portalRole' => 'user',
+            'portalTitle' => 'Đăng nhập Độc giả',
+        ]);
     }
 
     public function showAuthorLogin(): View
     {
         return view('auth.portal-login', [
             'portalRole' => 'author',
-            'portalTitle' => 'Author Studio Sign In',
-            'demoEmail' => 'author@gmail.com',
-            'demoPassword' => 'password',
+            'portalTitle' => 'Đăng nhập Tác giả',
         ]);
     }
 
@@ -32,9 +33,7 @@ class AuthController extends Controller
     {
         return view('auth.portal-login', [
             'portalRole' => 'admin',
-            'portalTitle' => 'Admin Console Sign In',
-            'demoEmail' => 'admin@gmail.com',
-            'demoPassword' => 'password',
+            'portalTitle' => 'Đăng nhập Quản trị',
         ]);
     }
 
@@ -52,7 +51,6 @@ class AuthController extends Controller
 
         if (Auth::attempt($credentials, $request->boolean('remember'))) {
             $request->session()->regenerate();
-            /** @var User $user */
             $user = Auth::user();
 
             if ($user->status === 'banned') {
@@ -61,16 +59,16 @@ class AuthController extends Controller
                 $request->session()->regenerateToken();
 
                 return back()->withErrors([
-                    'email' => 'Your account has been suspended by an administrator.',
+                    'email' => 'Tài khoản của bạn đã bị khóa bởi quản trị viên.',
                 ])->onlyInput('email');
             }
 
             return redirect()->intended($user->dashboardRoute())
-                ->with('success', 'Welcome back, '.$user->name.'!');
+                ->with('success', 'Chào mừng trở lại, '.$user->name.'!');
         }
 
         return back()->withErrors([
-            'email' => 'The provided credentials do not match our records.',
+            'email' => 'Thông tin đăng nhập không chính xác.',
         ])->onlyInput('email');
     }
 
@@ -95,16 +93,15 @@ class AuthController extends Controller
         }
 
         $wantsAuthor = $request->boolean('register_as_author');
-        $roleId = $wantsAuthor ? 2 : 3;
 
         $user = User::create([
-            'role_id' => $roleId,
+            'role_id' => 3,
             'name' => $validated['name'],
             'username' => $username,
             'email' => $validated['email'],
             'password' => Hash::make($validated['password']),
             'avatar' => $wantsAuthor ? 'assets/img/avatar-author.svg' : 'assets/img/avatar-user.svg',
-            'bio' => $wantsAuthor ? 'Contributing writer at Zaira News Portal.' : 'Reader at Zaira News Portal.',
+            'bio' => $wantsAuthor ? 'Cộng tác viên tại Zaira News Portal.' : 'Độc giả tại Zaira News Portal.',
             'status' => 'active',
             'email_verified_at' => now(),
         ]);
@@ -112,9 +109,9 @@ class AuthController extends Controller
         if ($wantsAuthor) {
             AuthorProfile::create([
                 'user_id' => $user->id,
-                'designation' => 'Contributing Author',
+                'designation' => 'Cộng tác viên',
                 'about' => $user->bio,
-                'is_approved' => true,
+                'is_approved' => false,
             ]);
         }
 
@@ -122,7 +119,7 @@ class AuthController extends Controller
         $request->session()->regenerate();
 
         return redirect($user->dashboardRoute())
-            ->with('success', 'Account created successfully! Welcome to Zaira News Portal.');
+            ->with('success', 'Tạo tài khoản thành công! Chào mừng bạn đến với Zaira.');
     }
 
     public function logout(Request $request): RedirectResponse
@@ -131,14 +128,13 @@ class AuthController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('home')->with('success', 'You have been signed out.');
+        return redirect()->route('home')->with('success', 'Bạn đã đăng xuất.');
     }
 
-    /**
-     * Quick 1-click Demo Role Switcher (for university project defense & QA testing).
-     */
     public function demoSwitch(Request $request, string $role): RedirectResponse
     {
+        abort_unless(app()->environment('local', 'testing'), 404);
+
         $email = match ($role) {
             'admin' => 'admin@gmail.com',
             'author' => 'author@gmail.com',
@@ -147,13 +143,13 @@ class AuthController extends Controller
 
         $user = User::where('email', $email)->first();
         if (! $user) {
-            return redirect()->route('login')->with('error', 'Demo user not found. Please run database seeder.');
+            return redirect()->route('login')->with('error', 'Không tìm thấy tài khoản demo. Vui lòng chạy Seeder.');
         }
 
         Auth::login($user);
         $request->session()->regenerate();
 
         return redirect($user->dashboardRoute())
-            ->with('success', 'Switched to demo account: '.$user->name.' ('.strtoupper($role).')');
+            ->with('success', 'Đã chuyển sang tài khoản demo: '.$user->name.' ('.strtoupper($role).')');
     }
 }

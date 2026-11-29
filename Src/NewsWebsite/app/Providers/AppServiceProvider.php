@@ -12,54 +12,38 @@ use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
     public function register(): void
     {
         //
     }
 
-    /**
-     * Bootstrap any application services.
-     */
     public function boot(): void
     {
         Paginator::useBootstrapFive();
 
         View::composer('*', function ($view) {
-            static $shared = null;
+            $shared = [
+                'globalMenuCategories' => collect(),
+                'globalLanguages' => collect(),
+                'globalSettings' => [],
+            ];
 
-            if ($shared === null) {
-                try {
-                    if (Schema::hasTable('categories')) {
-                        $shared = [
-                            'globalMenuCategories' => Category::where('status', true)
-                                ->where('show_on_menu', true)
-                                ->orderBy('order')
-                                ->take(7)
-                                ->get(),
-                            'globalLanguages' => Schema::hasTable('languages')
-                                ? Language::where('status', true)->get()
-                                : collect(),
-                            'globalSettings' => Schema::hasTable('settings')
-                                ? Setting::pluck('value', 'key')->all()
-                                : [],
-                        ];
-                    } else {
-                        $shared = [
-                            'globalMenuCategories' => collect(),
-                            'globalLanguages' => collect(),
-                            'globalSettings' => [],
-                        ];
-                    }
-                } catch (\Throwable) {
-                    $shared = [
-                        'globalMenuCategories' => collect(),
-                        'globalLanguages' => collect(),
-                        'globalSettings' => [],
-                    ];
+            try {
+                if (Schema::hasTable('categories')) {
+                    $shared['globalMenuCategories'] = Category::where('status', true)
+                        ->where('show_on_menu', true)
+                        ->orderBy('order')
+                        ->take(7)
+                        ->get();
                 }
+                if (Schema::hasTable('languages')) {
+                    $shared['globalLanguages'] = Language::where('status', true)->get();
+                }
+                if (Schema::hasTable('settings')) {
+                    $shared['globalSettings'] = Setting::pluck('value', 'key')->all();
+                }
+            } catch (\Throwable) {
+                //
             }
 
             $view->with($shared);

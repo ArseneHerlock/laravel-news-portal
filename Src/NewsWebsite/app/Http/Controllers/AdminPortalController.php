@@ -9,11 +9,12 @@ use App\Models\ContactMessage;
 use App\Models\Language;
 use App\Models\Newsletter;
 use App\Models\Post;
-use App\Models\Role;
 use App\Models\Tag;
+use App\Models\Ticket;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -45,22 +46,7 @@ class AdminPortalController extends Controller
             ->take(8)
             ->get();
 
-        $categories = Category::withCount('posts')->orderBy('order')->get();
-        $tags = Tag::withCount('posts')->get();
-        $recentComments = Comment::with(['post', 'user'])->latest()->take(8)->get();
-        $contactMessages = ContactMessage::latest()->take(6)->get();
-        $users = User::with(['role', 'authorProfile'])->withCount('posts')->latest()->get();
-
-        return view('portal.admin.dashboard', compact(
-            'stats',
-            'pendingPosts',
-            'recentPosts',
-            'categories',
-            'tags',
-            'recentComments',
-            'contactMessages',
-            'users'
-        ));
+        return view('portal.admin.dashboard', compact('stats', 'pendingPosts', 'recentPosts'));
     }
 
     public function posts(Request $request): View
@@ -99,15 +85,59 @@ class AdminPortalController extends Controller
         $categories = Category::orderBy('order')->get();
         $tags = Tag::orderBy('name')->get();
 
-        return view('portal.admin.posts', compact(
-            'posts',
-            'counts',
-            'statusFilter',
-            'categoryFilter',
-            'search',
-            'categories',
-            'tags'
-        ));
+        return view('portal.admin.posts', compact('posts', 'counts', 'statusFilter', 'categoryFilter', 'search', 'categories', 'tags'));
+    }
+
+    public function categories(): View
+    {
+        $categories = Category::withCount('posts')->orderBy('order')->get();
+        $tags = Tag::withCount('posts')->get();
+        return view('portal.admin.categories', compact('categories', 'tags'));
+    }
+
+    public function comments(): View
+    {
+        $recentComments = Comment::with(['post', 'user'])->latest()->paginate(20);
+        return view('portal.admin.comments', compact('recentComments'));
+    }
+
+    public function users(): View
+    {
+        $users = User::with(['role', 'authorProfile'])->withCount('posts')->latest()->get();
+        return view('portal.admin.users', compact('users'));
+    }
+
+    public function messages(): View
+    {
+        $contactMessages = ContactMessage::latest()->paginate(20);
+        return view('portal.admin.messages', compact('contactMessages'));
+    }
+
+    public function tickets(): View
+    {
+        $tickets = Ticket::with(['user', 'replies.user'])->latest()->paginate(10);
+
+        return view('portal.admin.tickets', compact('tickets'));
+    }
+
+    public function replyToTicket(Request $request, Ticket $ticket): RedirectResponse
+    {
+        $validated = $request->validate(['message' => ['required', 'string', 'max:2000']]);
+        $ticket->replies()->create(['user_id' => $request->user()->id, 'message' => $validated['message']]);
+
+        if ($ticket->status === 'open') {
+            $ticket->update(['status' => 'in_progress']);
+        }
+
+        return back()->with('success', 'Phản hồi đã được gửi cho người yêu cầu.');
+    }
+
+    public function updateTicketStatus(Request $request, Ticket $ticket): RedirectResponse
+    {
+        $validated = $request->validate(['status' => ['required', 'in:open,in_progress,closed']]);
+        $ticket->update(['status' => $validated['status']]);
+
+        return back()->with('success', 'Trạng thái ticket đã được cập nhật.');
     }
 
     public function moderatePost(Request $request, Post $post): RedirectResponse
@@ -124,14 +154,13 @@ class AdminPortalController extends Controller
         $post->update([
             'status' => $status,
             'published_at' => ($status === 'published' && ! $post->published_at) ? now() : $post->published_at,
-            'rejection_reason' => $status === 'rejected'
-                ? ($validated['rejection_reason'] ?: 'Requires editorial revision before publication.')
-                : null,
+            'rejection_reason' => $status === 'rejected' ? ($validated['rejection_reason'] ?: 'Requires editorial revision.') : null,
             'is_featured' => $request->has('is_featured') ? $request->boolean('is_featured') : $post->is_featured,
             'is_breaking' => $request->has('is_breaking') ? $request->boolean('is_breaking') : $post->is_breaking,
         ]);
 
-        return back()->with('success', 'Post "'.$post->title.'" status updated to '.strtoupper($status).'.');
+        Cache::forget('home_page_data');
+        return back()->with('success', 'Bài viết đã được cập nhật trạng thái: '.strtoupper($status).'.');
     }
 
     public function bulkAction(Request $request): RedirectResponse
@@ -142,9 +171,7 @@ class AdminPortalController extends Controller
         ]);
 
         $ids = array_filter(array_map('intval', explode(',', $validated['ids'])));
-        if (empty($ids)) {
-            return back()->with('error', 'No articles selected.');
-        }
+        if (empty($ids)) return back()->with('error', 'Chưa chọn bài viết nào.');
 
         $query = Post::whereIn('id', $ids);
 
@@ -156,7 +183,8 @@ class AdminPortalController extends Controller
             'delete' => $query->delete(),
         };
 
-        return back()->with('success', 'Bulk action ('.$validated['action'].') applied to '.count($ids).' article(s).');
+        Cache::forget('home_page_data');
+        return back()->with('success', 'Đã áp dụng hành động hàng loạt cho '.count($ids).' bài viết.');
     }
 
     public function storeCategory(Request $request): RedirectResponse
@@ -173,9 +201,7 @@ class AdminPortalController extends Controller
         $baseSlug = Str::slug(($validated['slug'] ?? null) ?: $validated['name']) ?: 'category-'.strtolower(Str::random(4));
         $slug = $baseSlug;
         $counter = 2;
-        while (Category::where('slug', $slug)->exists()) {
-            $slug = $baseSlug.'-'.$counter++;
-        }
+        while (Category::where('slug', $slug)->exists()) { $slug = $baseSlug.'-'.$counter++; }
 
         Category::create([
             'language_id' => $defaultLang->id,
@@ -189,60 +215,45 @@ class AdminPortalController extends Controller
             'status' => true,
         ]);
 
-        return back()->with('success', 'Category "'.$validated['name'].'" created.');
+        return back()->with('success', 'Đã tạo danh mục "'.$validated['name'].'".');
     }
 
     public function destroyCategory(Category $category): RedirectResponse
     {
         if ($category->posts()->exists()) {
-            return back()->with('error', 'Cannot delete a category that still contains articles. Reassign its articles first.');
+            return back()->with('error', 'Không thể xóa danh mục đang có bài viết.');
         }
-
         $category->delete();
-
-        return back()->with('success', 'Category deleted.');
+        return back()->with('success', 'Đã xóa danh mục.');
     }
 
     public function storeTag(Request $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:100'],
-        ]);
-
+        $validated = $request->validate(['name' => ['required', 'string', 'max:100']]);
         $defaultLang = Language::where('is_default', true)->first() ?? Language::first();
         $slug = Str::slug($validated['name']) ?: 'tag-'.strtolower(Str::random(4));
 
-        Tag::updateOrCreate(
-            ['slug' => $slug],
-            ['language_id' => $defaultLang->id, 'name' => $validated['name']]
-        );
-
-        return back()->with('success', 'Tag "'.$validated['name'].'" saved.');
+        Tag::updateOrCreate(['slug' => $slug], ['language_id' => $defaultLang->id, 'name' => $validated['name']]);
+        return back()->with('success', 'Đã lưu thẻ "'.$validated['name'].'".');
     }
 
     public function destroyTag(Tag $tag): RedirectResponse
     {
         $tag->delete();
-
-        return back()->with('success', 'Tag removed.');
+        return back()->with('success', 'Đã xóa thẻ.');
     }
 
     public function moderateComment(Request $request, Comment $comment): RedirectResponse
     {
-        $validated = $request->validate([
-            'status' => ['required', 'in:approved,pending,rejected'],
-        ]);
-
+        $validated = $request->validate(['status' => ['required', 'in:approved,pending,rejected']]);
         $comment->update(['status' => $validated['status']]);
-
-        return back()->with('success', 'Comment status updated to '.$validated['status'].'.');
+        return back()->with('success', 'Trạng thái bình luận đã cập nhật thành: '.$validated['status'].'.');
     }
 
     public function destroyComment(Comment $comment): RedirectResponse
     {
         $comment->delete();
-
-        return back()->with('success', 'Comment deleted.');
+        return back()->with('success', 'Đã xóa bình luận.');
     }
 
     public function updateUserRole(Request $request, User $user): RedirectResponse
@@ -252,9 +263,8 @@ class AdminPortalController extends Controller
             'status' => ['required', 'in:active,pending,banned'],
         ]);
 
-        // Prevent demoting or banning oneself
         if ($user->id === $request->user()->id && ((int) $validated['role_id'] !== 1 || $validated['status'] !== 'active')) {
-            return back()->with('error', 'You cannot demote or ban your own administrator account.');
+            return back()->with('error', 'Bạn không thể tự giáng chức hoặc khóa tài khoản của chính mình.');
         }
 
         $user->update($validated);
@@ -264,15 +274,16 @@ class AdminPortalController extends Controller
                 ['user_id' => $user->id],
                 ['is_approved' => true, 'designation' => $user->authorProfile?->designation ?? 'Contributing Editor']
             );
+        } elseif ($user->authorProfile) {
+            $user->authorProfile->update(['is_approved' => false]);
         }
 
-        return back()->with('success', 'Updated role & status for '.$user->name.'.');
+        return back()->with('success', 'Đã cập nhật quyền & trạng thái cho '.$user->name.'.');
     }
 
     public function markMessageRead(ContactMessage $message): RedirectResponse
     {
         $message->update(['is_read' => true]);
-
-        return back()->with('success', 'Contact inquiry marked as read.');
+        return back()->with('success', 'Đã đánh dấu tin nhắn là đã đọc.');
     }
 }

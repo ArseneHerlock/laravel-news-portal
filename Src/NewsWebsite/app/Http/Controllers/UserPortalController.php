@@ -8,6 +8,7 @@ use App\Models\Comment;
 use App\Models\Ticket;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -40,6 +41,16 @@ class UserPortalController extends Controller
         return view('portal.user.dashboard', compact('user', 'bookmarks', 'comments', 'tickets', 'stats'));
     }
 
+    public function settings(Request $request): View
+    {
+        return view('portal.user.settings', ['user' => $request->user()]);
+    }
+
+    public function applyAuthor(Request $request): View
+    {
+        return view('portal.user.apply-author', ['user' => $request->user()]);
+    }
+
     public function updateProfile(Request $request): RedirectResponse
     {
         $user = $request->user();
@@ -52,7 +63,7 @@ class UserPortalController extends Controller
 
         $user->update($validated);
 
-        return back()->with('success', 'Your profile details have been updated.');
+        return back()->with('success', 'Thông tin cá nhân đã được cập nhật.');
     }
 
     public function updatePassword(Request $request): RedirectResponse
@@ -66,7 +77,7 @@ class UserPortalController extends Controller
             'password' => Hash::make($validated['password']),
         ]);
 
-        return back()->with('success', 'Your password has been changed successfully.');
+        return back()->with('success', 'Mật khẩu đã được thay đổi thành công.');
     }
 
     public function requestAuthorRole(Request $request): RedirectResponse
@@ -87,7 +98,7 @@ class UserPortalController extends Controller
             ]
         );
 
-        return back()->with('success', 'Your Author application has been submitted for Admin approval!');
+        return back()->with('success', 'Yêu cầu trở thành Tác giả đã được gửi. Vui lòng chờ Quản trị viên phê duyệt!');
     }
 
     public function storeTicket(Request $request): RedirectResponse
@@ -98,19 +109,39 @@ class UserPortalController extends Controller
             'message' => ['required', 'string', 'max:2000'],
         ]);
 
-        $ticket = Ticket::create([
-            'user_id' => $request->user()->id,
-            'ticket_code' => 'TCK-'.strtoupper(Str::random(6)),
-            'subject' => $validated['subject'],
-            'priority' => $validated['priority'],
-            'status' => 'open',
-        ]);
+        DB::transaction(function () use ($request, $validated) {
+            $ticket = Ticket::create([
+                'user_id' => $request->user()->id,
+                'ticket_code' => 'TCK-'.strtoupper(Str::random(6)),
+                'subject' => $validated['subject'],
+                'priority' => $validated['priority'],
+                'status' => 'open',
+            ]);
+
+            $ticket->replies()->create([
+                'user_id' => $request->user()->id,
+                'message' => $validated['message'],
+            ]);
+        });
+
+        return back()->with('success', 'Yêu cầu hỗ trợ đã được tạo thành công.');
+    }
+
+    public function replyToTicket(Request $request, Ticket $ticket): RedirectResponse
+    {
+        abort_unless($ticket->user_id === $request->user()->id, 404);
+
+        $validated = $request->validate(['message' => ['required', 'string', 'max:2000']]);
+
+        if ($ticket->status === 'closed') {
+            return back()->with('error', 'Ticket đã đóng. Vui lòng tạo yêu cầu mới nếu cần hỗ trợ thêm.');
+        }
 
         $ticket->replies()->create([
             'user_id' => $request->user()->id,
             'message' => $validated['message'],
         ]);
 
-        return back()->with('success', 'Support ticket '.$ticket->ticket_code.' created successfully.');
+        return back()->with('success', 'Phản hồi đã được gửi.');
     }
 }

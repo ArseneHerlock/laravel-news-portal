@@ -1,14 +1,13 @@
 @extends('layouts.public')
 
-@section('title', 'Zaira — Multi-Role News & Magazine Publishing Platform')
+@section('title', 'Zaira — Nền tảng tin tức đa vai trò')
 
 @section('content')
-  <!-- Breaking News Ticker -->
   @if($breakingPosts->isNotEmpty())
     <div class="bg-zaira-navy py-2 border-bottom border-secondary">
       <div class="container d-flex align-items-center gap-3 overflow-hidden">
         <span class="badge bg-danger text-uppercase px-3 py-1 flex-shrink-0">
-          <i class="fas fa-bolt me-1"></i> Breaking News
+          <i class="fas fa-bolt me-1"></i> Tin nóng
         </span>
         <div class="d-flex gap-4 overflow-auto text-nowrap small">
           @foreach($breakingPosts as $bp)
@@ -21,7 +20,6 @@
     </div>
   @endif
 
-  <!-- Hero Featured Editorial Section -->
   <section class="pt-40 pb-40">
     <div class="container">
       @php
@@ -33,13 +31,13 @@
         @if($mainHero)
           <div class="col-lg-7">
             <div class="overlay-card tall shadow-sm">
-              <img src="{{ $mainHero->image_url }}" alt="{{ $mainHero->title }}" />
+              <img src="{{ $mainHero->image_url }}" alt="{{ $mainHero->title }}" onerror="this.onerror=null; this.src='{{ asset('assets/img/default-post.svg') }}';" />
               <div class="overlay-card-body">
                 <div class="d-flex align-items-center gap-2 mb-2">
-                  <a href="{{ route('blogs.index', ['category' => $mainHero->category?->slug]) }}" class="badge bg-primary text-uppercase">
-                    {{ $mainHero->category?->name ?? 'Featured' }}
+                  <a href="{{ route('blogs.index', ['category' => $mainHero->category?->slug]) }}" class="badge bg-secondary bg-opacity-10 text-dark border text-uppercase">
+                    {{ $mainHero->category?->name ?? 'Nổi bật' }}
                   </a>
-                  <span class="badge bg-dark bg-opacity-75"><i class="far fa-clock me-1"></i>{{ $mainHero->reading_time }} min read</span>
+                  <span class="badge bg-dark bg-opacity-75"><i class="far fa-clock me-1"></i>{{ $mainHero->reading_time }} phút đọc</span>
                 </div>
                 <h2 class="h3 fw-bold mb-2">
                   <a href="{{ route('blogs.show', $mainHero->slug) }}" class="text-white">{{ $mainHero->title }}</a>
@@ -47,8 +45,8 @@
                 <p class="text-light opacity-75 small mb-3 d-none d-sm-block">{{ Str::limit($mainHero->summary, 150) }}</p>
                 <div class="d-flex align-items-center gap-3 small text-light opacity-75">
                   <span><i class="far fa-user me-1"></i> <a href="{{ route('blogs.author', $mainHero->author?->username) }}" class="text-white">{{ $mainHero->author?->name }}</a></span>
-                  <span><i class="far fa-calendar-alt me-1"></i> {{ ($mainHero->published_at ?? $mainHero->created_at)->format('d M Y') }}</span>
-                  <span><i class="far fa-eye me-1"></i> {{ number_format($mainHero->views_count) }} views</span>
+                  <span><i class="far fa-calendar-alt me-1"></i> {{ ($mainHero->published_at ?? $mainHero->created_at)->format('d/m/Y') }}</span>
+                  <span><i class="far fa-eye me-1"></i> {{ number_format($mainHero->views_count) }} lượt xem</span>
                 </div>
               </div>
             </div>
@@ -62,17 +60,17 @@
                 <div class="card border-0 shadow-sm h-100">
                   <div class="card-body p-3 d-flex gap-3 align-items-center">
                     <a href="{{ route('blogs.show', $sub->slug) }}" class="flex-shrink-0">
-                      <img src="{{ $sub->image_url }}" alt="{{ $sub->title }}" class="horizontal-thumb" />
+                      <img src="{{ $sub->image_url }}" alt="{{ $sub->title }}" class="horizontal-thumb" onerror="this.onerror=null; this.src='{{ asset('assets/img/default-post.svg') }}';" style="width: 100px; height: 80px; object-fit: cover; border-radius: 6px;" />
                     </a>
                     <div>
-                      <a href="{{ route('blogs.index', ['category' => $sub->category?->slug]) }}" class="badge bg-primary bg-opacity-10 text-primary mb-1">
-                        {{ $sub->category?->name ?? 'News' }}
+                      <a href="{{ route('blogs.index', ['category' => $sub->category?->slug]) }}" class="badge bg-secondary bg-opacity-10 text-dark border mb-1">
+                        {{ $sub->category?->name ?? 'Tin tức' }}
                       </a>
                       <h5 class="fs-6 fw-bold mb-1">
-                        <a href="{{ route('blogs.show', $sub->slug) }}">{{ Str::limit($sub->title, 68) }}</a>
+                        <a href="{{ route('blogs.show', $sub->slug) }}">{{ Str::limit($sub->title, 60) }}</a>
                       </h5>
                       <div class="text-muted" style="font-size: 12px;">
-                        <i class="far fa-calendar me-1"></i>{{ ($sub->published_at ?? $sub->created_at)->format('d M Y') }}
+                        <i class="far fa-calendar me-1"></i>{{ ($sub->published_at ?? $sub->created_at)->format('d/m/Y') }}
                         <span class="ms-2"><i class="far fa-eye me-1"></i>{{ number_format($sub->views_count) }}</span>
                       </div>
                     </div>
@@ -86,15 +84,13 @@
     </div>
   </section>
 
-  <!-- Latest Stories & Sidebar -->
   <section class="pb-60">
     <div class="container">
       <div class="row g-4">
-        <!-- Main Column: Latest Articles + Recommended -->
         <div class="col-lg-8">
           <div class="d-flex justify-content-between align-items-center section-heading">
-            <h3 class="h4 mb-0">Latest Stories &amp; Analysis</h3>
-            <a href="{{ route('blogs.index') }}" class="small fw-semibold text-primary">View All Archives <i class="fas fa-arrow-right ms-1"></i></a>
+            <h3 class="h4 mb-0">Tin tức mới nhất</h3>
+            <a href="{{ route('blogs.index') }}" class="small fw-semibold text-primary">Xem tất cả <i class="fas fa-arrow-right ms-1"></i></a>
           </div>
 
           <div class="row g-4">
@@ -103,15 +99,15 @@
                 <article class="card h-100 border-0 shadow-sm">
                   <div class="post-thumb-wrap">
                     <a href="{{ route('blogs.show', $post->slug) }}">
-                      <img src="{{ $post->image_url }}" alt="{{ $post->title }}" />
+                      <img src="{{ $post->image_url }}" alt="{{ $post->title }}" onerror="this.onerror=null; this.src='{{ asset('assets/img/default-post.svg') }}';" />
                     </a>
                   </div>
                   <div class="card-body d-flex flex-column">
                     <div class="d-flex justify-content-between align-items-center mb-2">
-                      <a href="{{ route('blogs.index', ['category' => $post->category?->slug]) }}" class="badge bg-primary">
-                        {{ $post->category?->name ?? 'General' }}
+                      <a href="{{ route('blogs.index', ['category' => $post->category?->slug]) }}" class="badge bg-secondary bg-opacity-10 text-dark border">
+                        {{ $post->category?->name ?? 'Chung' }}
                       </a>
-                      <span class="text-muted small"><i class="far fa-clock me-1"></i>{{ $post->reading_time }} min read</span>
+                      <span class="text-muted small"><i class="far fa-clock me-1"></i>{{ $post->reading_time }} phút đọc</span>
                     </div>
                     <h4 class="h5 fw-bold mb-2">
                       <a href="{{ route('blogs.show', $post->slug) }}">{{ $post->title }}</a>
@@ -129,30 +125,28 @@
             @endforeach
           </div>
 
-          <!-- Banner Advertisement Slot -->
           @if($bannerAd)
             <div class="my-5">
               <a href="{{ $bannerAd->redirect_url ?: route('blogs.index') }}">
-                <img src="{{ asset($bannerAd->banner_image ?: 'assets/img/ad-banner.svg') }}" alt="{{ $bannerAd->title }}" class="img-fluid rounded shadow-sm w-100" />
+                <img src="{{ asset($bannerAd->banner_image ?: 'assets/img/ad-banner.svg') }}" alt="{{ $bannerAd->title }}" class="img-fluid rounded shadow-sm w-100" onerror="this.onerror=null; this.src='{{ asset('assets/img/default-post.svg') }}';" />
               </a>
             </div>
           @endif
 
-          <!-- Editor's Picks / Recommended -->
           <div class="section-heading mt-4">
-            <h3 class="h4 mb-0">Editor's Recommendations</h3>
+            <h3 class="h4 mb-0">Đề xuất từ Biên tập viên</h3>
           </div>
           <div class="row g-3">
             @foreach($recommendedPosts->take(4) as $rec)
               <div class="col-md-6">
                 <div class="p-3 border rounded bg-body-tertiary d-flex gap-3 align-items-center h-100">
-                  <img src="{{ $rec->image_url }}" alt="{{ $rec->title }}" class="horizontal-thumb" />
+                  <img src="{{ $rec->image_url }}" alt="{{ $rec->title }}" class="horizontal-thumb" onerror="this.onerror=null; this.src='{{ asset('assets/img/default-post.svg') }}';" style="width: 80px; height: 60px; object-fit: cover; border-radius: 4px;" />
                   <div>
-                    <span class="badge bg-secondary mb-1">{{ $rec->category?->name }}</span>
+                    <span class="badge bg-secondary bg-opacity-10 text-dark border mb-1">{{ $rec->category?->name }}</span>
                     <h5 class="fs-6 fw-bold mb-1">
                       <a href="{{ route('blogs.show', $rec->slug) }}">{{ Str::limit($rec->title, 60) }}</a>
                     </h5>
-                    <span class="text-muted" style="font-size: 12px;">{{ ($rec->published_at ?? $rec->created_at)->format('d M Y') }}</span>
+                    <span class="text-muted" style="font-size: 12px;">{{ ($rec->published_at ?? $rec->created_at)->format('d/m/Y') }}</span>
                   </div>
                 </div>
               </div>
@@ -160,12 +154,11 @@
           </div>
         </div>
 
-        <!-- Right Sidebar: Trending / Most Viewed, Categories, Tags, Newsletter -->
         <div class="col-lg-4">
           <div class="card border-0 shadow-sm mb-4">
             <div class="card-body p-4">
               <div class="section-heading">
-                <h4 class="h5 mb-0"><i class="fas fa-fire text-danger me-2"></i>Most Read This Week</h4>
+                <h4 class="h5 mb-0"><i class="fas fa-fire text-danger me-2"></i>Đọc nhiều tuần qua</h4>
               </div>
               <div class="d-flex flex-column gap-3">
                 @foreach($popularPosts as $index => $pop)
@@ -179,8 +172,8 @@
                         <a href="{{ route('blogs.show', $pop->slug) }}">{{ Str::limit($pop->title, 65) }}</a>
                       </h6>
                       <div class="text-muted" style="font-size: 12px;">
-                        <span><i class="far fa-eye me-1"></i>{{ number_format($pop->views_count) }} reads</span>
-                        <span class="ms-2">• {{ $pop->reading_time }} min</span>
+                        <span><i class="far fa-eye me-1"></i>{{ number_format($pop->views_count) }} đọc</span>
+                        <span class="ms-2">• {{ $pop->reading_time }} phút</span>
                       </div>
                     </div>
                   </div>
@@ -189,11 +182,10 @@
             </div>
           </div>
 
-          <!-- Categories Directory -->
           <div class="card border-0 shadow-sm mb-4">
             <div class="card-body p-4">
               <div class="section-heading">
-                <h4 class="h5 mb-0">Explore Categories</h4>
+                <h4 class="h5 mb-0">Khám phá Danh mục</h4>
               </div>
               <div class="list-group list-group-flush">
                 @foreach($categories as $cat)
@@ -207,11 +199,10 @@
             </div>
           </div>
 
-          <!-- Popular Tags Cloud -->
           <div class="card border-0 shadow-sm mb-4">
             <div class="card-body p-4">
               <div class="section-heading">
-                <h4 class="h5 mb-0">Trending Topics</h4>
+                <h4 class="h5 mb-0">Chủ đề nổi bật</h4>
               </div>
               <div class="d-flex flex-wrap gap-2">
                 @foreach($tags as $tag)
@@ -223,16 +214,15 @@
             </div>
           </div>
 
-          <!-- Sidebar Newsletter Box -->
           <div class="card border-0 shadow-sm bg-zaira-navy text-white">
             <div class="card-body p-4 text-center">
               <i class="fas fa-paper-plane fa-2x text-warning mb-3"></i>
-              <h4 class="h5 text-white">Daily Editorial Briefing</h4>
-              <p class="small text-light opacity-75 mb-3">Get top open-source software and technology stories delivered straight to your inbox.</p>
+              <h4 class="h5 text-white">Bản tin hàng ngày</h4>
+              <p class="small text-light opacity-75 mb-3">Nhận những tin tức công nghệ mới nhất trực tiếp vào hộp thư của bạn.</p>
               <form action="{{ route('newsletter.subscribe') }}" method="POST">
                 @csrf
-                <input type="email" name="email" class="form-control mb-2" placeholder="Enter your email..." required />
-                <button type="submit" class="btn btn-primary w-100">Subscribe Now</button>
+                <input type="email" name="email" class="form-control mb-2" placeholder="Nhập email..." required />
+                <button type="submit" class="btn btn-primary w-100">Đăng ký ngay</button>
               </form>
             </div>
           </div>

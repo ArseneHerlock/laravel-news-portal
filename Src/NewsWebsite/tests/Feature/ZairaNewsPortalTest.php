@@ -29,36 +29,37 @@ class ZairaNewsPortalTest extends TestCase
         // Homepage
         $home = $this->get(route('home'));
         $home->assertStatus(200)
-            ->assertSee('Breaking News')
-            ->assertSee('Latest Stories')
+            ->assertSee('Tin nóng')
+            ->assertSee('Tin tức mới nhất')
+            ->assertSee('id="menu-primary-menu"', false)
             ->assertDontSee('zaira.themedox.com');
 
         // Blog listing & Category filtering
-        $blogs = $this->get(route('blogs.index', ['category' => 'technology']));
+        $blogs = $this->get(route('blogs.index', ['category' => 'cong-nghe']));
         $blogs->assertStatus(200)
-            ->assertSee('Technology');
+            ->assertSee('Công nghệ');
 
         // Search
-        $search = $this->get(route('blogs.index', ['search' => 'Accessible Carousels']));
+        $search = $this->get(route('blogs.index', ['search' => 'Accessibility']));
         $search->assertStatus(200)
-            ->assertSee('A Step-By-Step Guide To Building Accessible Carousels');
+            ->assertSee('Hướng dẫn xây dựng giao diện Web chuẩn Accessibility');
 
         // Article detail increments views_count
-        $post = Post::where('slug', 'a-step-by-step-guide-to-building-accessible-carousels')->firstOrFail();
+        $post = Post::where('slug', 'huong-dan-xay-dung-giao-dien-web-chuan-accessibility')->firstOrFail();
         $initialViews = $post->views_count;
 
         $detail = $this->get(route('blogs.show', $post->slug));
         $detail->assertStatus(200)
             ->assertSee($post->title)
-            ->assertSee('min read');
+            ->assertSee('phút đọc');
 
         $this->assertEquals($initialViews + 1, $post->fresh()->views_count);
 
         // Public Author profile, About, Contact, Privacy, and RSS feed
-        $this->get(route('blogs.author', 'sarah-jenkins'))->assertStatus(200)->assertSee('Sarah Jenkins');
-        $this->get(route('pages.about'))->assertStatus(200)->assertSee('Meet Our Editorial Team');
-        $this->get(route('pages.contact'))->assertStatus(200)->assertSee('Drop Us a Message');
-        $this->get(route('pages.privacy'))->assertStatus(200)->assertSee('Privacy Policy');
+        $this->get(route('blogs.author', 'tran-thi-tac-gia'))->assertStatus(200)->assertSee('Trần Thị Tác Giả');
+        $this->get(route('pages.about'))->assertStatus(200)->assertSee('Hệ thống Xuất bản Tin tức Đa vai trò Zaira');
+        $this->get(route('pages.contact'))->assertStatus(200)->assertSee('Vị trí Tòa soạn');
+        $this->get(route('pages.privacy'))->assertStatus(200)->assertSee('Chính sách Bảo mật');
         $this->get(route('rss.feed'))->assertStatus(200)->assertHeader('Content-Type', 'application/rss+xml; charset=UTF-8');
     }
 
@@ -81,6 +82,7 @@ class ZairaNewsPortalTest extends TestCase
 
         $reader = User::where('email', 'tuan.test@example.com')->firstOrFail();
         $this->assertEquals('tran-quoc-tuan', $reader->username);
+        $this->get(route('home'))->assertOk()->assertSee('<strong class="header-login-label">Tran Quoc Tuan</strong>', false);
 
         // Reader cannot access Author Studio or Admin Console
         $this->actingAs($reader)->get(route('author.dashboard'))->assertRedirect(route('user.dashboard'));
@@ -90,9 +92,12 @@ class ZairaNewsPortalTest extends TestCase
         $author = User::where('email', 'author@gmail.com')->firstOrFail();
         $this->actingAs($author)->get(route('author.dashboard'))
             ->assertStatus(200)
-            ->assertSee('Published Articles')
+            ->assertSee('Đã xuất bản')
             ->assertDontSee('Total Sale')
             ->assertDontSee('backend::translate');
+
+        $this->actingAs($author)->get(route('author.posts'))->assertOk();
+        $this->actingAs($author)->get(route('author.posts.create'))->assertOk();
 
         $this->actingAs($author)->get(route('admin.dashboard'))->assertRedirect(route('author.dashboard'));
 
@@ -100,9 +105,45 @@ class ZairaNewsPortalTest extends TestCase
         $admin = User::where('email', 'admin@gmail.com')->firstOrFail();
         $this->actingAs($admin)->get(route('admin.dashboard'))
             ->assertStatus(200)
-            ->assertSee('Editorial Moderation Queue')
+            ->assertSee('Hàng chờ Kiểm duyệt')
             ->assertDontSee('Total Sale')
             ->assertDontSee('backend::translate');
+
+        foreach (['admin.posts', 'admin.categories', 'admin.comments', 'admin.users', 'admin.messages', 'admin.tickets'] as $adminRoute) {
+            $this->actingAs($admin)->get(route($adminRoute))->assertOk();
+        }
+
+        $this->actingAs($reader)->get(route('user.dashboard'))->assertOk();
+        $this->actingAs($reader)->get(route('user.settings'))->assertOk();
+        $this->actingAs($reader)->get(route('user.apply-author'))->assertOk();
+    }
+
+    public function test_reader_profile_password_and_author_application_workflows(): void
+    {
+        $reader = User::where('email', 'user@gmail.com')->firstOrFail();
+
+        $this->actingAs($reader)->get(route('user.settings'))->assertOk();
+        $this->put(route('user.profile.update'), [
+            'name' => 'Pham Minh Tuan Updated',
+            'phone' => '0900000000',
+            'bio' => 'Reader profile updated for verification.',
+        ])->assertRedirect();
+        $this->assertDatabaseHas('users', ['id' => $reader->id, 'name' => 'Pham Minh Tuan Updated', 'phone' => '0900000000']);
+
+        $this->put(route('user.password.update'), [
+            'current_password' => 'password',
+            'password' => 'new-password-123',
+            'password_confirmation' => 'new-password-123',
+        ])->assertRedirect();
+        $this->post(route('login.submit'), ['email' => $reader->email, 'password' => 'new-password-123'])
+            ->assertRedirect(route('user.dashboard'));
+
+        $this->get(route('user.apply-author'))->assertOk();
+        $this->post(route('user.request-author'), [
+            'designation' => 'Phóng viên Công nghệ',
+            'about' => 'Tôi viết về công nghệ và phần mềm mã nguồn mở.',
+        ])->assertRedirect();
+        $this->assertDatabaseHas('author_profiles', ['user_id' => $reader->id, 'is_approved' => false]);
     }
 
     public function test_author_post_submission_and_admin_editorial_moderation_workflow(): void
@@ -153,6 +194,34 @@ class ZairaNewsPortalTest extends TestCase
         // Now public guest readers can read the published article
         auth()->logout();
         $this->get(route('blogs.show', $post->slug))->assertStatus(200)->assertSee('Open Source Security Best Practices 2026');
+
+        $this->actingAs($author)->get(route('author.posts.edit', $post))->assertOk();
+        $this->put(route('author.posts.update', $post), [
+            'title' => 'Open Source Security Best Practices 2026',
+            'language_id' => $post->language_id,
+            'category_id' => $post->category_id,
+            'summary' => 'Updated editorial summary for the article.',
+            'content' => '<p>Updated article body for the edit workflow.</p>',
+            'status' => 'published',
+            'tags' => [$tag->id],
+        ])->assertRedirect(route('author.posts'));
+        $this->assertSame('Updated editorial summary for the article.', $post->fresh()->summary);
+
+        $this->delete(route('author.posts.destroy', $post))->assertRedirect();
+        $this->assertDatabaseMissing('posts', ['id' => $post->id]);
+
+        // Admin bulk actions update selected posts and can publish them again.
+        $bulkPost = Post::published()->firstOrFail();
+        $this->actingAs($admin)->post(route('admin.posts.bulk'), [
+            'action' => 'draft',
+            'ids' => (string) $bulkPost->id,
+        ])->assertRedirect();
+        $this->assertSame('draft', $bulkPost->fresh()->status);
+        $this->post(route('admin.posts.bulk'), [
+            'action' => 'publish',
+            'ids' => (string) $bulkPost->id,
+        ])->assertRedirect();
+        $this->assertSame('published', $bulkPost->fresh()->status);
     }
 
     public function test_reader_comments_bookmarks_contact_and_newsletter_workflows(): void
@@ -186,6 +255,25 @@ class ZairaNewsPortalTest extends TestCase
             'email' => 'newreader@example.com',
         ])->assertRedirect();
         $this->assertTrue(Newsletter::where('email', 'newreader@example.com')->exists());
+
+        // Reader can create a ticket and continue the conversation from their dashboard.
+        $this->actingAs($reader)->post(route('user.tickets.store'), [
+            'subject' => 'Cannot update my profile',
+            'priority' => 'medium',
+            'message' => 'The profile form returns an error when I save my phone number.',
+        ])->assertRedirect();
+
+        $ticket = $reader->tickets()->where('subject', 'Cannot update my profile')->firstOrFail();
+        $this->get(route('user.dashboard'))->assertOk()->assertSee($ticket->ticket_code);
+        $this->post(route('user.tickets.reply', $ticket), ['message' => 'I can reproduce this in Chrome.'])->assertRedirect();
+        $this->assertDatabaseHas('ticket_replies', ['ticket_id' => $ticket->id, 'message' => 'I can reproduce this in Chrome.']);
+
+        // Administrators can view, reply to, and close tickets.
+        $admin = User::where('email', 'admin@gmail.com')->firstOrFail();
+        $this->actingAs($admin)->get(route('admin.tickets'))->assertOk()->assertSee($ticket->ticket_code);
+        $this->post(route('admin.tickets.reply', $ticket), ['message' => 'We are investigating this issue.'])->assertRedirect();
+        $this->patch(route('admin.tickets.status', $ticket), ['status' => 'closed'])->assertRedirect();
+        $this->assertEquals('closed', $ticket->fresh()->status);
     }
 
     public function test_admin_category_tag_comment_and_user_management_workflows(): void
@@ -208,6 +296,26 @@ class ZairaNewsPortalTest extends TestCase
         ])->assertRedirect();
         $this->assertTrue(Tag::where('slug', 'risc-v')->exists());
 
+        $tag = Tag::where('slug', 'risc-v')->firstOrFail();
+        $this->delete(route('admin.tags.destroy', $tag))->assertRedirect();
+        $this->assertDatabaseMissing('tags', ['id' => $tag->id]);
+
+        $category = Category::where('slug', 'open-source-hardware')->firstOrFail();
+        $this->delete(route('admin.categories.destroy', $category))->assertRedirect();
+        $this->assertDatabaseMissing('categories', ['id' => $category->id]);
+
+        $comment = Comment::firstOrFail();
+        $comment->update(['status' => 'pending']);
+        $this->actingAs($admin)->patch(route('admin.comments.moderate', $comment), ['status' => 'approved'])->assertRedirect();
+        $this->assertSame('approved', $comment->fresh()->status);
+        $this->delete(route('admin.comments.destroy', $comment))->assertRedirect();
+        $this->assertDatabaseMissing('comments', ['id' => $comment->id]);
+
+        $message = ContactMessage::firstOrFail();
+        $this->get(route('admin.messages'))->assertOk();
+        $this->patch(route('admin.messages.read', $message))->assertRedirect();
+        $this->assertTrue($message->fresh()->is_read);
+
         // Admin updates user status (active -> banned)
         $this->actingAs($admin)->patch(route('admin.users.role', $reader), [
             'role_id' => 3,
@@ -229,5 +337,13 @@ class ZairaNewsPortalTest extends TestCase
         ])->assertRedirect();
         $this->assertEquals('active', $reader->fresh()->status);
         $this->assertEquals(2, $reader->fresh()->role_id);
+        $this->assertTrue($reader->fresh()->authorProfile->is_approved);
+
+        // Demoting an author resets approval so the reader can apply again.
+        $this->actingAs($admin)->patch(route('admin.users.role', $reader), [
+            'role_id' => 3,
+            'status' => 'active',
+        ])->assertRedirect();
+        $this->assertFalse($reader->fresh()->authorProfile->is_approved);
     }
 }

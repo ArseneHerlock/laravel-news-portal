@@ -21,395 +21,193 @@ use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
-    /**
-     * Seed the Zaira News & Magazine application database.
-     */
     public function run(): void
     {
-        // 1. Roles
-        $adminRole = Role::updateOrCreate(
-            ['id' => 1],
-            ['name' => 'admin', 'display_name' => 'Administrator', 'permissions' => ['*']]
-        );
-        $authorRole = Role::updateOrCreate(
-            ['id' => 2],
-            ['name' => 'author', 'display_name' => 'Author / Editor', 'permissions' => ['posts.create', 'posts.edit', 'posts.delete', 'comments.view']]
-        );
-        $userRole = Role::updateOrCreate(
-            ['id' => 3],
-            ['name' => 'user', 'display_name' => 'Normal User / Reader', 'permissions' => ['comments.create', 'bookmarks.manage']]
-        );
+        $adminRole = Role::updateOrCreate(['id' => 1], ['name' => 'admin', 'display_name' => 'Quản trị viên', 'permissions' => ['*']]);
+        $authorRole = Role::updateOrCreate(['id' => 2], ['name' => 'author', 'display_name' => 'Tác giả / Biên tập viên', 'permissions' => ['posts.create', 'posts.edit', 'posts.delete', 'comments.view']]);
+        $userRole = Role::updateOrCreate(['id' => 3], ['name' => 'user', 'display_name' => 'Độc giả', 'permissions' => ['comments.create', 'bookmarks.manage']]);
 
-        // 2. Languages
-        $en = Language::updateOrCreate(
-            ['code' => 'en'],
-            ['name' => 'English', 'direction' => 'ltr', 'is_default' => true, 'status' => true]
-        );
-        Language::updateOrCreate(
-            ['code' => 'ar'],
-            ['name' => 'Arabic', 'direction' => 'rtl', 'is_default' => false, 'status' => true]
-        );
-        Language::updateOrCreate(
-            ['code' => 'vi'],
-            ['name' => 'Vietnamese', 'direction' => 'ltr', 'is_default' => false, 'status' => true]
-        );
+        $vi = Language::updateOrCreate(['code' => 'vi'], ['name' => 'Tiếng Việt', 'direction' => 'ltr', 'is_default' => true, 'status' => true]);
+        Language::updateOrCreate(['code' => 'en'], ['name' => 'English', 'direction' => 'ltr', 'is_default' => false, 'status' => true]);
 
-        // 3. Users & Author Profiles
-        $admin = User::updateOrCreate(
-            ['email' => 'admin@gmail.com'],
-            [
-                'role_id' => $adminRole->id,
-                'name' => 'Alex Morgan (Editor-in-Chief)',
-                'username' => 'admin',
-                'password' => Hash::make('password'),
-                'phone' => '+1 (555) 234-5678',
-                'avatar' => 'assets/img/avatar-admin.svg',
-                'bio' => 'Editor-in-Chief & Full Stack Web Architect at Zaira News Portal. Leading editorial quality, open-source publishing standards, and digital journalism.',
-                'status' => 'active',
-                'email_verified_at' => now(),
-            ]
-        );
+        $admin = User::updateOrCreate(['email' => 'admin@gmail.com'], [
+            'role_id' => $adminRole->id, 'name' => 'Nguyễn Văn Quản Trị', 'username' => 'admin',
+            'password' => Hash::make('password'), 'phone' => '0901234567', 'avatar' => 'assets/img/avatar-admin.svg',
+            'bio' => 'Tổng biên tập hệ thống Zaira News Portal.', 'status' => 'active', 'email_verified_at' => now(),
+        ]);
+        AuthorProfile::updateOrCreate(['user_id' => $admin->id], [
+            'designation' => 'Tổng Biên Tập', 'about' => $admin->bio, 'is_approved' => true,
+        ]);
 
-        AuthorProfile::updateOrCreate(
-            ['user_id' => $admin->id],
-            [
-                'designation' => 'Editor-in-Chief & Systems Architect',
-                'about' => $admin->bio,
-                'facebook' => 'https://www.facebook.com/',
-                'twitter' => 'https://www.x.com/',
-                'linkedin' => 'https://www.linkedin.com/',
-                'instagram' => 'https://www.instagram.com/',
-                'is_approved' => true,
-            ]
-        );
+        $author = User::updateOrCreate(['email' => 'author@gmail.com'], [
+            'role_id' => $authorRole->id, 'name' => 'Trần Thị Tác Giả', 'username' => 'tran-thi-tac-gia',
+            'password' => Hash::make('password'), 'phone' => '0987654321', 'avatar' => 'assets/img/avatar-author.svg',
+            'bio' => 'Phóng viên chuyên mảng Công nghệ, AI và Chuyển đổi số.', 'status' => 'active', 'email_verified_at' => now(),
+        ]);
+        AuthorProfile::updateOrCreate(['user_id' => $author->id], [
+            'designation' => 'Phóng viên Công nghệ', 'about' => $author->bio, 'is_approved' => true,
+        ]);
 
-        $author = User::updateOrCreate(
-            ['email' => 'author@gmail.com'],
-            [
-                'role_id' => $authorRole->id,
-                'name' => 'Sarah Jenkins',
-                'username' => 'sarah-jenkins',
-                'password' => Hash::make('password'),
-                'phone' => '+1 (555) 876-5432',
-                'avatar' => 'assets/img/avatar-author.svg',
-                'bio' => 'Senior Technology & Open-Source Correspondent covering web engineering, cloud databases, cybersecurity, and modern software architecture.',
-                'status' => 'active',
-                'email_verified_at' => now(),
-            ]
-        );
+        $author2 = User::updateOrCreate(['email' => 'david.tran@zaira.dev'], [
+            'role_id' => $authorRole->id, 'name' => 'Lê Hoàng Nam', 'username' => 'le-hoang-nam',
+            'password' => Hash::make('password'), 'phone' => '0912345678', 'avatar' => 'assets/img/avatar-author2.svg',
+            'bio' => 'Biên tập viên mảng Kinh tế và Đời sống.', 'status' => 'active', 'email_verified_at' => now(),
+        ]);
+        AuthorProfile::updateOrCreate(['user_id' => $author2->id], [
+            'designation' => 'Biên tập viên Kinh tế', 'about' => $author2->bio, 'is_approved' => true,
+        ]);
 
-        AuthorProfile::updateOrCreate(
-            ['user_id' => $author->id],
-            [
-                'designation' => 'Senior Technology Correspondent',
-                'about' => $author->bio,
-                'facebook' => 'https://www.facebook.com/',
-                'twitter' => 'https://www.x.com/',
-                'linkedin' => 'https://www.linkedin.com/',
-                'instagram' => 'https://www.instagram.com/',
-                'is_approved' => true,
-            ]
-        );
+        $reader = User::updateOrCreate(['email' => 'user@gmail.com'], [
+            'role_id' => $userRole->id, 'name' => 'Phạm Minh Tuấn', 'username' => 'pham-minh-tuan',
+            'password' => Hash::make('password'), 'phone' => '0933445566', 'avatar' => 'assets/img/avatar-user.svg',
+            'bio' => 'Độc giả đam mê công nghệ và các bài viết chuyên sâu.', 'status' => 'active', 'email_verified_at' => now(),
+        ]);
 
-        $author2 = User::updateOrCreate(
-            ['email' => 'david.tran@zaira.dev'],
-            [
-                'role_id' => $authorRole->id,
-                'name' => 'David Tran',
-                'username' => 'david-tran',
-                'password' => Hash::make('password'),
-                'phone' => '+84 912 345 678',
-                'avatar' => 'assets/img/avatar-author2.svg',
-                'bio' => 'Digital Culture, Science & Global Markets Editor with 8+ years of investigative reporting experience.',
-                'status' => 'active',
-                'email_verified_at' => now(),
-            ]
-        );
-
-        AuthorProfile::updateOrCreate(
-            ['user_id' => $author2->id],
-            [
-                'designation' => 'Science & Global Markets Editor',
-                'about' => $author2->bio,
-                'facebook' => 'https://www.facebook.com/',
-                'twitter' => 'https://www.x.com/',
-                'linkedin' => 'https://www.linkedin.com/',
-                'instagram' => 'https://www.instagram.com/',
-                'is_approved' => true,
-            ]
-        );
-
-        $reader = User::updateOrCreate(
-            ['email' => 'user@gmail.com'],
-            [
-                'role_id' => $userRole->id,
-                'name' => 'Minh Tuan (Reader)',
-                'username' => 'minh-tuan',
-                'password' => Hash::make('password'),
-                'phone' => '+84 987 654 321',
-                'avatar' => 'assets/img/avatar-user.svg',
-                'bio' => 'Open-source enthusiast and avid reader of technology, science, and editorial insights.',
-                'status' => 'active',
-                'email_verified_at' => now(),
-            ]
-        );
-
-        // 4. Categories
         $categoriesData = [
-            ['name' => 'Technology', 'slug' => 'technology', 'order' => 1, 'description' => 'Software engineering, AI, open-source ecosystems, and cloud infrastructure.'],
-            ['name' => 'Featured', 'slug' => 'featured', 'order' => 2, 'description' => 'In-depth cover stories and investigative reports curated by our editors.'],
-            ['name' => 'Trending', 'slug' => 'trending', 'order' => 3, 'description' => 'Fast-moving stories and breaking developments across the globe.'],
-            ['name' => 'Insights', 'slug' => 'insights', 'order' => 4, 'description' => 'Deep technical analyses, architectural patterns, and industry benchmarks.'],
-            ['name' => 'Community', 'slug' => 'community', 'order' => 5, 'description' => 'Developer communities, open-source summits, and collaborative innovation.'],
-            ['name' => 'Opinion', 'slug' => 'opinion', 'order' => 6, 'description' => 'Editorial perspectives, columns, and thought leadership.'],
+            ['name' => 'Công nghệ', 'slug' => 'cong-nghe', 'order' => 1, 'description' => 'Tin tức phần mềm, AI, mã nguồn mở và hạ tầng đám mây.'],
+            ['name' => 'Thời sự', 'slug' => 'thoi-su', 'order' => 2, 'description' => 'Cập nhật tin tức nóng hổi trong nước và quốc tế.'],
+            ['name' => 'Kinh doanh', 'slug' => 'kinh-doanh', 'order' => 3, 'description' => 'Thị trường chứng khoán, khởi nghiệp và tài chính.'],
+            ['name' => 'Đời sống', 'slug' => 'doi-song', 'order' => 4, 'description' => 'Sức khỏe, văn hóa và các câu chuyện thường nhật.'],
+            ['name' => 'Góc nhìn', 'slug' => 'goc-nhin', 'order' => 5, 'description' => 'Bài viết bình luận, phân tích chuyên sâu từ chuyên gia.'],
+            ['name' => 'Giải trí', 'slug' => 'giai-tri', 'order' => 6, 'description' => 'Âm nhạc, điện ảnh, thời trang và đời sống nghệ sĩ.'],
         ];
 
         $categories = [];
         foreach ($categoriesData as $cat) {
-            $categories[$cat['slug']] = Category::updateOrCreate(
-                ['slug' => $cat['slug']],
-                [
-                    'language_id' => $en->id,
-                    'name' => $cat['name'],
-                    'description' => $cat['description'],
-                    'order' => $cat['order'],
-                    'show_on_menu' => true,
-                    'show_on_home' => true,
-                    'status' => true,
-                    'meta_title' => $cat['name'].' News | Zaira Magazine',
-                    'meta_description' => $cat['description'],
-                ]
-            );
+            $categories[$cat['slug']] = Category::updateOrCreate(['slug' => $cat['slug']], [
+                'language_id' => $vi->id, 'name' => $cat['name'], 'description' => $cat['description'],
+                'order' => $cat['order'], 'show_on_menu' => true, 'show_on_home' => true, 'status' => true,
+                'meta_title' => $cat['name'] . ' | Zaira News', 'meta_description' => $cat['description'],
+            ]);
         }
 
-        // 5. Tags
         $tagsData = [
-            'open-source' => 'Open Source',
-            'laravel' => 'Laravel',
-            'cloud-database' => 'Cloud Database',
-            'cybersecurity' => 'Cybersecurity',
-            'web-accessibility' => 'Web Accessibility',
-            'artificial-intelligence' => 'Artificial Intelligence',
-            'ui-ux-design' => 'UI/UX Design',
-            'devops' => 'DevOps',
-            'fintech' => 'FinTech',
-            'science' => 'Science',
+            'tri-tue-nhan-tao' => 'TriTueNhanTao', 
+            'laravel' => 'Laravel', 
+            'cloud' => 'DienToanDamMay',
+            'an-ninh-mang' => 'AnNinhMang', 
+            'ma-nguon-mo' => 'MaNguonMo', 
+            'thiet-ke-web' => 'ThietKeWeb',
+            'khoi-nghiep' => 'KhoiNghiep', 
+            'devops' => 'DevOps', 
+            'fintech' => 'FinTech', 
+            'khoa-hoc' => 'KhoaHoc',
         ];
         $tags = [];
         foreach ($tagsData as $slug => $tagName) {
-            $tags[$slug] = Tag::updateOrCreate(
-                ['slug' => $slug],
-                ['language_id' => $en->id, 'name' => $tagName]
-            );
+            $tags[$slug] = Tag::updateOrCreate(['slug' => $slug], ['language_id' => $vi->id, 'name' => $tagName]);
         }
 
-        // 6. Posts (Published, Pending, Draft, Rejected)
         $postsData = [
             [
-                'title' => 'A Step-By-Step Guide To Building Accessible Carousels & Modern Web Interfaces',
-                'slug' => 'a-step-by-step-guide-to-building-accessible-carousels',
-                'category' => 'technology',
-                'user_id' => $author->id,
-                'image' => 'assets/img/post-tech-1.svg',
-                'views_count' => 1420,
-                'is_featured' => true,
-                'is_breaking' => true,
-                'is_slider' => true,
-                'is_recommended' => true,
-                'status' => 'published',
-                'published_at' => now()->subDays(1),
-                'tags' => ['web-accessibility', 'ui-ux-design', 'open-source'],
-                'summary' => 'Learn how to architect WAI-ARIA compliant interactive components that remain fast, keyboard-friendly, and resilient across all devices.',
-                'content' => '<h2>Why Web Accessibility Matters in Open-Source Publishing</h2><p>Modern news portals serve millions of readers across diverse devices and assistive technologies. Designing accessible carousels, navigation drawers, and article layouts ensures every reader can consume journalism without barriers.</p><h3>1. Semantic HTML Structure</h3><p>Always start with native landmarks such as <code>&lt;article&gt;</code>, <code>&lt;nav&gt;</code>, and <code>&lt;section&gt;</code>. Screen readers rely on heading hierarchy (<code>h1</code> through <code>h3</code>) to generate a navigable outline of the story.</p><blockquote><p>"Accessibility is not an afterthought or a checklist—it is the foundation of high-quality software engineering."</p></blockquote><h3>2. Keyboard Navigation & Focus Management</h3><p>Interactive widgets must support Tab, Shift+Tab, and arrow keys while maintaining visible focus rings and respecting <code>prefers-reduced-motion</code> preferences.</p>',
+                'title' => 'Hướng dẫn xây dựng giao diện Web chuẩn Accessibility với ARIA',
+                'slug' => 'huong-dan-xay-dung-giao-dien-web-chuan-accessibility', 'category' => 'cong-nghe',
+                'user_id' => $author->id, 'image' => 'assets/img/post-tech-1.svg', 'views_count' => 1420,
+                'is_featured' => true, 'is_breaking' => true, 'is_slider' => true, 'is_recommended' => true,
+                'status' => 'published', 'published_at' => now()->subDays(1), 'tags' => ['thiet-ke-web', 'ma-nguon-mo'],
+                'summary' => 'Tìm hiểu cách kiến trúc các thành phần tương tác tuân thủ tiêu chuẩn WAI-ARIA, đảm bảo tốc độ và thân thiện với bàn phím trên mọi thiết bị.',
+                'content' => '<h2>Tại sao Accessibility lại quan trọng?</h2><p>Các cổng thông tin hiện đại phục vụ hàng triệu độc giả với đa dạng thiết bị và công nghệ hỗ trợ. Việc thiết kế giao diện dễ tiếp cận giúp mọi người đều có thể đọc tin tức không rào cản.</p><h3>1. Cấu trúc HTML Ngữ nghĩa</h3><p>Luôn bắt đầu với các thẻ như <code>&lt;article&gt;</code>, <code>&lt;nav&gt;</code>, và <code>&lt;section&gt;</code>. Trình đọc màn hình dựa vào thứ tự thẻ heading để điều hướng.</p><blockquote><p>"Accessibility không phải là tính năng phụ, mà là nền tảng của kỹ thuật phần mềm chất lượng cao."</p></blockquote>',
             ],
             [
-                'title' => 'Scaling Distributed SQL with TiDB Cloud and Laravel 13 in Team Environments',
-                'slug' => 'scaling-distributed-sql-with-tidb-cloud-and-laravel',
-                'category' => 'insights',
-                'user_id' => $admin->id,
-                'image' => 'assets/img/post-cloud-2.svg',
-                'views_count' => 980,
-                'is_featured' => true,
-                'is_breaking' => true,
-                'is_slider' => true,
-                'is_recommended' => true,
-                'status' => 'published',
-                'published_at' => now()->subDays(2),
-                'tags' => ['laravel', 'cloud-database', 'devops'],
-                'summary' => 'How distributed MySQL-compatible cloud databases enable university and enterprise engineering teams to collaborate on live synchronized schemas.',
-                'content' => '<h2>Collaborative Database Engineering</h2><p>When multiple developers work on Authentication, Public News Feeds, Author Studios, and Admin Consoles simultaneously, local database drift quickly becomes a bottleneck.</p><h3>TLS Security & Connection Pooling</h3><p>Connecting Laravel to TiDB Cloud over TLS using verified CA certificates guarantees encrypted data in transit while preserving full Eloquent ORM compatibility.</p><h3>Indexing High-Traffic News Feeds</h3><p>Composite indexes on <code>(status, language_id, published_at)</code> allow homepage queries to resolve in milliseconds even as the article archive grows.</p>',
+                'title' => 'TiDB Cloud và Laravel: Giải pháp mở rộng cơ sở dữ liệu cho doanh nghiệp',
+                'slug' => 'tidb-cloud-va-laravel-giai-phap-mo-rong-csdl', 'category' => 'kinh-doanh',
+                'user_id' => $admin->id, 'image' => 'assets/img/post-cloud-2.svg', 'views_count' => 980,
+                'is_featured' => true, 'is_breaking' => true, 'is_slider' => true, 'is_recommended' => true,
+                'status' => 'published', 'published_at' => now()->subDays(2), 'tags' => ['laravel', 'cloud', 'devops'],
+                'summary' => 'Cách các cơ sở dữ liệu đám mây tương thích MySQL giúp đội ngũ kỹ thuật cộng tác trên cùng một lược đồ đồng bộ theo thời gian thực.',
+                'content' => '<h2>Kỹ thuật Cơ sở dữ liệu Cộng tác</h2><p>Khi nhiều lập trình viên cùng làm việc trên các module khác nhau, việc lệch cấu trúc DB cục bộ là một nút thắt lớn.</p><h3>Bảo mật TLS & Connection Pooling</h3><p>Kết nối Laravel với TiDB Cloud qua TLS giúp mã hóa dữ liệu trên đường truyền mà vẫn giữ nguyên tương thích với Eloquent ORM.</p>',
             ],
             [
-                'title' => 'Designing Resilient Cybersecurity Strategies for Modern Digital Newsrooms',
-                'slug' => 'the-building-your-security-strategy',
-                'category' => 'trending',
-                'user_id' => $author->id,
-                'image' => 'assets/img/post-security-3.svg',
-                'views_count' => 865,
-                'is_featured' => true,
-                'is_breaking' => false,
-                'is_slider' => true,
-                'is_recommended' => true,
-                'status' => 'published',
-                'published_at' => now()->subDays(3),
-                'tags' => ['cybersecurity', 'open-source', 'devops'],
-                'summary' => 'From role-based access control (RBAC) and CSRF protection to secret management in Git repositories, here is how modern publishing platforms stay secure.',
-                'content' => '<h2>Zero-Trust Principles for Publishing Platforms</h2><p>Publishing systems bring together public readers, external contributors, and privileged administrators. Enforcing strict role middleware and sanitizing rich-text submissions are essential safeguards.</p><h3>Protecting Credentials in Version Control</h3><p>Never commit plaintext database passwords or API keys to Git. Use environment variables (<code>.env</code>) and strict <code>.gitignore</code> rules across all branches.</p>',
+                'title' => 'Chiến lược An ninh mạng cho Tòa soạn số trong kỷ nguyên mới',
+                'slug' => 'chien-luoc-an-ninh-mang-cho-toa-soan-so', 'category' => 'thoi-su',
+                'user_id' => $author->id, 'image' => 'assets/img/post-security-3.svg', 'views_count' => 865,
+                'is_featured' => true, 'is_breaking' => false, 'is_slider' => true, 'is_recommended' => true,
+                'status' => 'published', 'published_at' => now()->subDays(3), 'tags' => ['an-ninh-mang', 'ma-nguon-mo'],
+                'summary' => 'Từ phân quyền dựa trên vai trò (RBAC) đến bảo vệ CSRF, đây là cách các nền tảng xuất bản hiện đại đảm bảo an toàn.',
+                'content' => '<h2>Nguyên tắc Zero-Trust cho Tòa soạn</h2><p>Hệ thống xuất bản kết nối độc giả, cộng tác viên và quản trị viên. Việc áp dụng middleware phân quyền chặt chẽ là lá chắn thiết yếu.</p><h3>Bảo vệ thông tin trong Git</h3><p>Tuyệt đối không commit mật khẩu cơ sở dữ liệu hay API key lên Git. Sử dụng biến môi trường (.env) và quy tắc .gitignore nghiêm ngặt.</p>',
             ],
             [
-                'title' => 'Open-Source AI Models Are Transforming Real-Time Editorial Fact-Checking',
-                'slug' => 'open-source-ai-models-transforming-editorial-fact-checking',
-                'category' => 'featured',
-                'user_id' => $author2->id,
-                'image' => 'assets/img/post-ai-4.svg',
-                'views_count' => 1210,
-                'is_featured' => true,
-                'is_breaking' => true,
-                'is_slider' => false,
-                'is_recommended' => true,
-                'status' => 'published',
-                'published_at' => now()->subDays(4),
-                'tags' => ['artificial-intelligence', 'open-source', 'science'],
-                'summary' => 'Newsrooms are adopting open-weights language models to assist journalists with source verification, automated summaries, and multilingual translation.',
-                'content' => '<h2>Human-in-the-Loop Journalism</h2><p>While AI can cross-reference citations and generate initial metadata in seconds, editorial judgment remains irreplaceable. The combination of open-source tooling and human review sets a new standard for accuracy.</p>',
+                'title' => 'Trí tuệ nhân tạo mã nguồn mở đang thay đổi ngành xuất bản báo chí',
+                'slug' => 'tri-tue-nhan-tao-ma-nguon-mo-thay-doi-bao-chi', 'category' => 'goc-nhin',
+                'user_id' => $author2->id, 'image' => 'assets/img/post-ai-4.svg', 'views_count' => 1210,
+                'is_featured' => true, 'is_breaking' => true, 'is_slider' => false, 'is_recommended' => true,
+                'status' => 'published', 'published_at' => now()->subDays(4), 'tags' => ['tri-tue-nhan-tao', 'ma-nguon-mo', 'khoa-hoc'],
+                'summary' => 'Các tòa soạn đang áp dụng mô hình ngôn ngữ mã nguồn mở để hỗ trợ nhà báo xác minh nguồn tin, tóm tắt tự động và dịch đa ngôn ngữ.',
+                'content' => '<h2>Báo chí với sự hỗ trợ của AI</h2><p>Dù AI có thể đối chiếu tài liệu trong vài giây, nhưng đánh giá của con người là không thể thay thế. Sự kết hợp này tạo ra tiêu chuẩn mới về độ chính xác.</p>',
             ],
             [
-                'title' => 'Target Sizes & Typography Cheatsheet for High-Readability Digital Magazines',
-                'slug' => 'target-sizes-cheatsheet-for-digital-magazines',
-                'category' => 'technology',
-                'user_id' => $author->id,
-                'image' => 'assets/img/post-ux-5.svg',
-                'views_count' => 640,
-                'is_featured' => false,
-                'is_breaking' => false,
-                'is_slider' => false,
-                'is_recommended' => true,
-                'status' => 'published',
-                'published_at' => now()->subDays(5),
-                'tags' => ['ui-ux-design', 'web-accessibility'],
-                'summary' => 'Practical guidelines on touch target sizing (44x44px minimum), line height, and dark-mode contrast ratios for long-form reading.',
-                'content' => '<h2>Optimizing Long-Form Reading Comfort</h2><p>Balancing Manrope headings with Inter body copy at a comfortable 65–75 character line width dramatically reduces eye strain on both desktop and mobile viewports.</p>',
+                'title' => 'Bí quyết thiết kế Typography cho Tạp chí số dễ đọc',
+                'slug' => 'bi-quyet-thiet-ke-typography-cho-tap-chi-so', 'category' => 'doi-song',
+                'user_id' => $author->id, 'image' => 'assets/img/post-ux-5.svg', 'views_count' => 640,
+                'is_featured' => false, 'is_breaking' => false, 'is_slider' => false, 'is_recommended' => true,
+                'status' => 'published', 'published_at' => now()->subDays(5), 'tags' => ['thiet-ke-web'],
+                'summary' => 'Hướng dẫn thực tế về kích thước vùng chạm (tối thiểu 44x44px), chiều cao dòng và độ tương phản cho chế độ tối.',
+                'content' => '<h2>Tối ưu hóa trải nghiệm đọc bài dài</h2><p>Việc cân bằng giữa font chữ tiêu đề và nội dung với chiều rộng 65–75 ký tự giúp giảm mỏi mắt trên cả desktop và mobile.</p>',
             ],
             [
-                'title' => 'How Global Developer Communities Sustain Critical Open-Source Infrastructure',
-                'slug' => 'how-global-developer-communities-sustain-open-source',
-                'category' => 'community',
-                'user_id' => $author2->id,
-                'image' => 'assets/img/post-community-6.svg',
-                'views_count' => 530,
-                'is_featured' => false,
-                'is_breaking' => false,
-                'is_slider' => false,
-                'is_recommended' => true,
-                'status' => 'published',
-                'published_at' => now()->subDays(6),
-                'tags' => ['open-source', 'devops', 'laravel'],
-                'summary' => 'Behind every modern web application lies a foundation of community-maintained packages, transparent governance, and shared standards.',
-                'content' => '<h2>The Power of Collaborative Engineering</h2><p>From Linux and MySQL to Laravel and Bootstrap, open-source ecosystems thrive when developers contribute bug fixes, documentation, and security audits back upstream.</p>',
+                'title' => 'Cộng đồng mã nguồn mở toàn cầu duy trì hạ tầng số như thế nào?',
+                'slug' => 'cong-dong-ma-nguon-mo-duy-tri-ha-tang-so', 'category' => 'goc-nhin',
+                'user_id' => $author2->id, 'image' => 'assets/img/post-community-6.svg', 'views_count' => 530,
+                'is_featured' => false, 'is_breaking' => false, 'is_slider' => false, 'is_recommended' => true,
+                'status' => 'published', 'published_at' => now()->subDays(6), 'tags' => ['ma-nguon-mo', 'devops'],
+                'summary' => 'Đằng sau mỗi ứng dụng web hiện đại là một nền tảng các gói phần mềm cộng đồng, quản trị minh bạch và các tiêu chuẩn chung.',
+                'content' => '<h2>Sức mạnh của Kỹ thuật Cộng tác</h2><p>Từ Linux, MySQL đến Laravel, hệ sinh thái mã nguồn mở phát triển mạnh mẽ khi các lập trình viên cùng đóng góp sửa lỗi và tài liệu.</p>',
             ],
             [
-                'title' => 'Why Clean Architecture Beats Over-Engineering in University & Startup Projects',
-                'slug' => 'why-clean-architecture-beats-over-engineering',
-                'category' => 'opinion',
-                'user_id' => $admin->id,
-                'image' => 'assets/img/post-opinion-7.svg',
-                'views_count' => 790,
-                'is_featured' => false,
-                'is_breaking' => false,
-                'is_slider' => false,
-                'is_recommended' => false,
-                'status' => 'published',
-                'published_at' => now()->subDays(7),
-                'tags' => ['laravel', 'open-source'],
-                'summary' => 'Focusing on clear MVC separation, well-indexed relational tables, and cohesive user workflows delivers far more value than unnecessary complexity.',
-                'content' => '<h2>Pragmatic Software Design</h2><p>A well-structured monolith with clean controllers, Eloquent relationships, and reusable Blade layouts is easier to test, audit, and maintain than premature microservices.</p>',
+                'title' => 'Kiến trúc sạch (Clean Architecture) và sự cân bằng trong dự án Đại học',
+                'slug' => 'kien-truc-sach-va-su-can-bang-trong-do-an', 'category' => 'goc-nhin',
+                'user_id' => $admin->id, 'image' => 'assets/img/post-opinion-7.svg', 'views_count' => 790,
+                'is_featured' => false, 'is_breaking' => false, 'is_slider' => false, 'is_recommended' => false,
+                'status' => 'published', 'published_at' => now()->subDays(7), 'tags' => ['laravel', 'khoi-nghiep'],
+                'summary' => 'Tập trung vào sự tách biệt rõ ràng của MVC, các bảng quan hệ được lập chỉ mục tốt sẽ mang lại giá trị cao hơn là sự phức tạp không cần thiết.',
+                'content' => '<h2>Thiết kế Phần mềm Thực dụng</h2><p>Một khối monolith được cấu trúc tốt với các controller gọn gàng và Eloquent relationships sẽ dễ dàng kiểm thử và bảo trì hơn là việc vội vã chuyển sang microservices.</p>',
             ],
             [
-                'title' => 'Upcoming Web Standards in 2027: Native CSS Grid Subgrid & View Transitions',
-                'slug' => 'upcoming-web-standards-native-css-and-view-transitions',
-                'category' => 'technology',
-                'user_id' => $author->id,
-                'image' => 'assets/img/post-tech-1.svg',
-                'views_count' => 45,
-                'is_featured' => false,
-                'is_breaking' => false,
-                'is_slider' => false,
-                'is_recommended' => false,
-                'status' => 'pending',
-                'published_at' => null,
-                'tags' => ['ui-ux-design', 'open-source'],
-                'summary' => 'An awaiting-moderation submission exploring how native browser APIs eliminate heavy JavaScript dependencies.',
-                'content' => '<h2>Awaiting Editorial Approval</h2><p>This article was submitted by Sarah Jenkins through the Author Studio and is currently in the <strong>pending</strong> queue for Admin moderation.</p>',
+                'title' => 'Các tiêu chuẩn Web mới 2027: CSS Grid Subgrid & View Transitions',
+                'slug' => 'cac-tieu-chuan-web-moi-2027', 'category' => 'cong-nghe',
+                'user_id' => $author->id, 'image' => 'assets/img/post-tech-1.svg', 'views_count' => 45,
+                'is_featured' => false, 'is_breaking' => false, 'is_slider' => false, 'is_recommended' => false,
+                'status' => 'pending', 'published_at' => null, 'tags' => ['thiet-ke-web', 'ma-nguon-mo'],
+                'summary' => 'Bài viết đang chờ duyệt khám phá cách các API trình duyệt gốc giúp loại bỏ sự phụ thuộc vào JavaScript.',
+                'content' => '<h2>Chờ phê duyệt từ Ban biên tập</h2><p>Bài viết này được gửi bởi Trần Thị Tác Giả và đang nằm trong hàng chờ kiểm duyệt.</p>',
             ],
             [
-                'title' => 'Draft: Benchmarking Full-Text Search Strategies in Relational Databases',
-                'slug' => 'draft-benchmarking-full-text-search-strategies',
-                'category' => 'insights',
-                'user_id' => $author->id,
-                'image' => 'assets/img/post-cloud-2.svg',
-                'views_count' => 0,
-                'is_featured' => false,
-                'is_breaking' => false,
-                'is_slider' => false,
-                'is_recommended' => false,
-                'status' => 'draft',
-                'published_at' => null,
-                'tags' => ['cloud-database', 'laravel'],
-                'summary' => 'Work-in-progress benchmarks comparing SQL LIKE queries, FULLTEXT indexes, and external search engines.',
-                'content' => '<p>Draft notes and benchmark tables in progress...</p>',
+                'title' => 'Bản nháp: Phân tích xu hướng thị trường FinTech tại Đông Nam Á',
+                'slug' => 'ban-nhap-phan-tich-xu-huong-fintech', 'category' => 'kinh-doanh',
+                'user_id' => $author2->id, 'image' => 'assets/img/post-cloud-2.svg', 'views_count' => 0,
+                'is_featured' => false, 'is_breaking' => false, 'is_slider' => false, 'is_recommended' => false,
+                'status' => 'draft', 'published_at' => null, 'tags' => ['fintech', 'khoi-nghiep'],
+                'summary' => 'Các ghi chú và bảng số liệu đang trong quá trình hoàn thiện...',
+                'content' => '<p>Nội dung đang được cập nhật...</p>',
             ],
         ];
 
         foreach ($postsData as $p) {
-            $post = Post::updateOrCreate(
-                ['slug' => $p['slug']],
-                [
-                    'language_id' => $en->id,
-                    'user_id' => $p['user_id'],
-                    'category_id' => $categories[$p['category']]->id,
-                    'post_type' => 'article',
-                    'title' => $p['title'],
-                    'summary' => $p['summary'],
-                    'content' => $p['content'],
-                    'image' => $p['image'],
-                    'views_count' => $p['views_count'],
-                    'is_featured' => $p['is_featured'],
-                    'is_breaking' => $p['is_breaking'],
-                    'is_slider' => $p['is_slider'],
-                    'is_recommended' => $p['is_recommended'],
-                    'status' => $p['status'],
-                    'published_at' => $p['published_at'],
-                    'meta_title' => $p['title'],
-                    'meta_description' => $p['summary'],
-                    'meta_keywords' => implode(', ', $p['tags']),
-                ]
-            );
+            $post = Post::updateOrCreate(['slug' => $p['slug']], [
+                'language_id' => $vi->id, 'user_id' => $p['user_id'], 'category_id' => $categories[$p['category']]->id,
+                'post_type' => 'article', 'title' => $p['title'], 'summary' => $p['summary'], 'content' => $p['content'],
+                'image' => $p['image'], 'views_count' => $p['views_count'], 'is_featured' => $p['is_featured'],
+                'is_breaking' => $p['is_breaking'], 'is_slider' => $p['is_slider'], 'is_recommended' => $p['is_recommended'],
+                'status' => $p['status'], 'published_at' => $p['published_at'], 'meta_title' => $p['title'],
+                'meta_description' => $p['summary'], 'meta_keywords' => implode(', ', $p['tags']),
+            ]);
 
             $tagIds = collect($p['tags'])->map(fn ($t) => $tags[$t]->id)->all();
             $post->tags()->sync($tagIds);
         }
 
-        // 7. Sample Comments & Bookmarks
-        $firstPost = Post::where('slug', 'a-step-by-step-guide-to-building-accessible-carousels')->first();
-        $secondPost = Post::where('slug', 'scaling-distributed-sql-with-tidb-cloud-and-laravel')->first();
+        $firstPost = Post::where('slug', 'huong-dan-xay-dung-giao-dien-web-chuan-accessibility')->first();
+        $secondPost = Post::where('slug', 'tidb-cloud-va-laravel-giai-phap-mo-rong-csdl')->first();
 
         if ($firstPost) {
-            $parentComment = Comment::updateOrCreate(
-                ['post_id' => $firstPost->id, 'user_id' => $reader->id, 'parent_id' => null],
-                [
-                    'comment' => 'Excellent breakdown! Adding keyboard navigation and proper ARIA labels made a huge difference in our university project demo.',
-                    'status' => 'approved',
-                ]
-            );
-
-            Comment::updateOrCreate(
-                ['post_id' => $firstPost->id, 'user_id' => $author->id, 'parent_id' => $parentComment->id],
-                [
-                    'comment' => 'Thank you Minh Tuan! Glad the accessibility patterns were helpful for your team.',
-                    'status' => 'approved',
-                ]
-            );
-
+            $parentComment = Comment::updateOrCreate(['post_id' => $firstPost->id, 'user_id' => $reader->id, 'parent_id' => null], [
+                'comment' => 'Bài viết rất hữu ích! Việc thêm điều hướng bàn phím và nhãn ARIA đã tạo ra sự khác biệt lớn trong dự án của tôi.',
+                'status' => 'approved',
+            ]);
+            Comment::updateOrCreate(['post_id' => $firstPost->id, 'user_id' => $author->id, 'parent_id' => $parentComment->id], [
+                'comment' => 'Cảm ơn bạn Minh Tuấn! Rất vui vì các mẫu thiết kế này hữu ích cho nhóm của bạn.',
+                'status' => 'approved',
+            ]);
             Bookmark::updateOrCreate(['user_id' => $reader->id, 'post_id' => $firstPost->id]);
         }
 
@@ -417,50 +215,30 @@ class DatabaseSeeder extends Seeder
             Bookmark::updateOrCreate(['user_id' => $reader->id, 'post_id' => $secondPost->id]);
         }
 
-        // 8. Sample Newsletter, Contact Message, Custom Page, Settings
-        Newsletter::updateOrCreate(
-            ['email' => 'subscriber@zaira.dev'],
-            ['token' => 'demo-token-123', 'status' => true]
-        );
+        Newsletter::updateOrCreate(['email' => 'docgia@zaira.dev'], ['token' => 'demo-token-123', 'status' => true]);
 
-        ContactMessage::updateOrCreate(
-            ['email' => 'partner@university.edu.vn', 'subject' => 'Open Source Course Project Inquiry'],
-            [
-                'name' => 'Dr. Nguyen Van A',
-                'message' => 'Great work on the Zaira News Portal architecture and TiDB Cloud integration.',
-                'is_read' => false,
-            ]
-        );
+        ContactMessage::updateOrCreate(['email' => 'doitac@university.edu.vn', 'subject' => 'Hỏi về dự án môn học'], [
+            'name' => 'TS. Nguyễn Văn A', 'message' => 'Chúc mừng nhóm đã hoàn thành xuất sắc kiến trúc Zaira News Portal và tích hợp TiDB Cloud.', 'is_read' => false,
+        ]);
 
-        CustomPage::updateOrCreate(
-            ['slug' => 'privacy-policy'],
-            [
-                'language_id' => $en->id,
-                'title' => 'Privacy Policy & Terms of Use',
-                'content' => '<p><strong>Last Updated:</strong> November 2026</p><p>Welcome to Zaira News & Magazine Portal. We respect your privacy and are committed to protecting your personal data across our open-source publishing platform.</p>',
-                'status' => true,
-                'meta_title' => 'Privacy Policy & Terms | Zaira News',
-                'meta_description' => 'Privacy Policy and Terms of Service for Zaira News & Magazine System.',
-            ]
-        );
+        CustomPage::updateOrCreate(['slug' => 'privacy-policy'], [
+            'language_id' => $vi->id, 'title' => 'Chính sách Bảo mật & Điều khoản',
+            'content' => '<p><strong>Cập nhật lần cuối:</strong> Tháng 11 năm 2026</p><p>Chào mừng bạn đến với Zaira News & Magazine Portal. Chúng tôi tôn trọng quyền riêng tư của bạn và cam kết bảo vệ dữ liệu cá nhân của bạn.</p>',
+            'status' => true, 'meta_title' => 'Bảo mật & Điều khoản | Zaira News', 'meta_description' => 'Chính sách bảo mật và điều khoản sử dụng hệ thống Zaira.',
+        ]);
 
-        Advertisement::updateOrCreate(
-            ['slot_key' => 'home_middle_banner'],
-            [
-                'title' => 'Zaira Open-Source Publishing Summit 2026',
-                'banner_image' => 'assets/img/ad-banner.svg',
-                'redirect_url' => '/blogs',
-                'status' => true,
-            ]
-        );
+        Advertisement::updateOrCreate(['slot_key' => 'home_middle_banner'], [
+            'title' => 'Hội nghị Xuất bản Mã nguồn mở Zaira 2026', 'banner_image' => 'assets/img/ad-banner.svg',
+            'redirect_url' => '/blogs', 'status' => true,
+        ]);
 
         $defaultSettings = [
-            'site_name' => 'Zaira — News & Magazine Portal',
-            'site_tagline' => 'Modern Open-Source Journalism, Technology & Editorial Insights',
-            'contact_email' => 'editorial@zaira-news.org',
+            'site_name' => 'Zaira — Cổng thông tin & Tạp chí',
+            'site_tagline' => 'Báo chí hiện đại, Công nghệ & Góc nhìn Đa chiều',
+            'contact_email' => 'toasoan@zaira-news.org',
             'contact_phone' => '+84 (028) 3899-2026',
-            'contact_address' => 'Open Source Software Lab, Ho Chi Minh City, Vietnam',
-            'footer_description' => 'Zaira is a multi-role News & Magazine publishing platform built with Laravel, TiDB Cloud (MySQL), and Bootstrap 5 for the Open Source Programming course.',
+            'contact_address' => 'Phòng thí nghiệm Phần mềm Mã nguồn mở, TP. Hồ Chí Minh',
+            'footer_description' => 'Zaira là nền tảng xuất bản tin tức đa vai trò được xây dựng bằng Laravel, TiDB Cloud và Bootstrap 5 cho đồ án môn Lập trình Mã nguồn mở.',
         ];
 
         foreach ($defaultSettings as $key => $val) {

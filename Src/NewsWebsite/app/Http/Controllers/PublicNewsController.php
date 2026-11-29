@@ -16,6 +16,7 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -23,36 +24,27 @@ class PublicNewsController extends Controller
 {
     public function index(): View
     {
-        $postsQuery = Post::with(['category', 'author', 'tags'])->published();
+        $data = Cache::remember('home_page_data', 3600, function () {
+            $postsQuery = Post::with(['category', 'author', 'tags'])->published();
 
-        $featuredPosts = (clone $postsQuery)->where('is_featured', true)->latest('published_at')->take(5)->get();
-        if ($featuredPosts->isEmpty()) {
-            $featuredPosts = (clone $postsQuery)->latest('published_at')->take(5)->get();
-        }
+            $featuredPosts = (clone $postsQuery)->where('is_featured', true)->latest('published_at')->take(5)->get();
+            if ($featuredPosts->isEmpty()) {
+                $featuredPosts = (clone $postsQuery)->latest('published_at')->take(5)->get();
+            }
 
-        $breakingPosts = (clone $postsQuery)->where('is_breaking', true)->latest('published_at')->take(5)->get();
-        $latestPosts = (clone $postsQuery)->latest('published_at')->take(8)->get();
-        $popularPosts = (clone $postsQuery)->orderByDesc('views_count')->take(6)->get();
-        $recommendedPosts = (clone $postsQuery)->where('is_recommended', true)->latest('published_at')->take(6)->get();
+            return [
+                'featuredPosts' => $featuredPosts,
+                'breakingPosts' => (clone $postsQuery)->where('is_breaking', true)->latest('published_at')->take(5)->get(),
+                'latestPosts' => (clone $postsQuery)->latest('published_at')->take(8)->get(),
+                'popularPosts' => (clone $postsQuery)->orderByDesc('views_count')->take(6)->get(),
+                'recommendedPosts' => (clone $postsQuery)->where('is_recommended', true)->latest('published_at')->take(6)->get(),
+                'categories' => Category::withCount(['posts' => fn ($q) => $q->where('status', 'published')])->where('status', true)->orderBy('order')->get(),
+                'tags' => Tag::withCount(['posts' => fn ($q) => $q->where('status', 'published')])->get(),
+                'bannerAd' => Advertisement::where('status', true)->first(),
+            ];
+        });
 
-        $categories = Category::withCount(['posts' => fn ($q) => $q->where('status', 'published')])
-            ->where('status', true)
-            ->orderBy('order')
-            ->get();
-
-        $tags = Tag::withCount(['posts' => fn ($q) => $q->where('status', 'published')])->get();
-        $bannerAd = Advertisement::where('status', true)->first();
-
-        return view('public.index', compact(
-            'featuredPosts',
-            'breakingPosts',
-            'latestPosts',
-            'popularPosts',
-            'recommendedPosts',
-            'categories',
-            'tags',
-            'bannerAd'
-        ));
+        return view('public.index', $data);
     }
 
     public function blogs(Request $request): View
@@ -122,7 +114,6 @@ class PublicNewsController extends Controller
             $post = $postQuery->published()->latest('published_at')->firstOrFail();
         }
 
-        // Only allow viewing unpublished posts if the user is the author or an admin
         if ($post->status !== 'published') {
             $user = $request->user();
             if (! $user || (! $user->isAdmin() && $user->id !== $post->user_id)) {
@@ -218,7 +209,7 @@ class PublicNewsController extends Controller
             'message' => ['required', 'string', 'max:5000'],
         ]);
 
-        $subject = $validated['subject'] ?: 'General Inquiry'.($validated['phone'] ? ' ('.$validated['phone'].')' : '');
+        $subject = ($validated['subject'] ?? null) ?: 'General Inquiry'.(isset($validated['phone']) ? ' ('.$validated['phone'].')' : '');
 
         ContactMessage::create([
             'name' => $validated['name'],
@@ -253,7 +244,6 @@ class PublicNewsController extends Controller
         ]);
 
         $user = $request->user();
-        // Auto-approve comments from Admin/Author or active verified users for smooth interaction, while allowing Admin moderation
         $status = ($user->isAdmin() || $user->isAuthor() || $user->status === 'active') ? 'approved' : 'pending';
 
         Comment::create([
@@ -276,7 +266,6 @@ class PublicNewsController extends Controller
 
         if ($existing) {
             $existing->delete();
-
             return back()->with('success', 'Article removed from your reading list.');
         }
 
@@ -291,7 +280,6 @@ class PublicNewsController extends Controller
     public function privacyPolicy(): View
     {
         $page = CustomPage::where('slug', 'privacy-policy')->first();
-
         return view('public.privacy-policy', compact('page'));
     }
 
@@ -309,7 +297,6 @@ class PublicNewsController extends Controller
     public function rssFeed(): Response
     {
         $posts = Post::with(['category', 'author'])->published()->latest('published_at')->take(20)->get();
-
         $xml = view('public.rss', compact('posts'))->render();
 
         return response($xml, 200, ['Content-Type' => 'application/rss+xml; charset=UTF-8']);

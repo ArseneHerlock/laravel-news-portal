@@ -6,12 +6,8 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations for all Zaira News & Magazine tables (matching Database/zaira_schema.sql).
-     */
     public function up(): void
     {
-        // 3. Author Profiles Table (1:1 with users)
         Schema::create('author_profiles', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->unique()->constrained('users')->cascadeOnDelete();
@@ -25,7 +21,6 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        // 4. Languages Table (Multi-language & RTL support)
         Schema::create('languages', function (Blueprint $table) {
             $table->id();
             $table->string('name', 100);
@@ -36,7 +31,6 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        // 5. Categories Table (Nested hierarchy)
         Schema::create('categories', function (Blueprint $table) {
             $table->id();
             $table->foreignId('language_id')->constrained('languages')->cascadeOnDelete();
@@ -53,7 +47,6 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        // 6. Tags Table
         Schema::create('tags', function (Blueprint $table) {
             $table->id();
             $table->foreignId('language_id')->constrained('languages')->cascadeOnDelete();
@@ -62,11 +55,10 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        // 7. Posts Table
         Schema::create('posts', function (Blueprint $table) {
             $table->id();
             $table->foreignId('language_id')->constrained('languages')->cascadeOnDelete();
-            $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
+            $table->foreignId('user_id')->constrained('users')->restrictOnDelete();
             $table->foreignId('category_id')->constrained('categories')->cascadeOnDelete();
             $table->enum('post_type', ['article', 'video', 'audio'])->default('article');
             $table->string('title');
@@ -92,14 +84,12 @@ return new class extends Migration
             $table->index(['status', 'language_id', 'published_at'], 'idx_posts_feed');
         });
 
-        // 8. Post-Tag Pivot Table (Many-to-Many)
         Schema::create('post_tag', function (Blueprint $table) {
             $table->foreignId('post_id')->constrained('posts')->cascadeOnDelete();
             $table->foreignId('tag_id')->constrained('tags')->cascadeOnDelete();
             $table->primary(['post_id', 'tag_id']);
         });
 
-        // 9. Media Table (Central Media Manager)
         Schema::create('media', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
@@ -112,7 +102,6 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        // 10. Comments Table (Nested Hierarchy)
         Schema::create('comments', function (Blueprint $table) {
             $table->id();
             $table->foreignId('post_id')->constrained('posts')->cascadeOnDelete();
@@ -123,7 +112,6 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        // 11. Bookmarks Table
         Schema::create('bookmarks', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
@@ -132,7 +120,6 @@ return new class extends Migration
             $table->unique(['user_id', 'post_id'], 'unique_user_post_bookmark');
         });
 
-        // 12. Newsletters Table
         Schema::create('newsletters', function (Blueprint $table) {
             $table->id();
             $table->string('email', 150)->unique();
@@ -141,7 +128,6 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        // 13. Contact Messages Table
         Schema::create('contact_messages', function (Blueprint $table) {
             $table->id();
             $table->string('name', 150);
@@ -152,7 +138,6 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        // 14. Support Tickets Table
         Schema::create('tickets', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
@@ -163,7 +148,6 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        // 15. Ticket Replies Table
         Schema::create('ticket_replies', function (Blueprint $table) {
             $table->id();
             $table->foreignId('ticket_id')->constrained('tickets')->cascadeOnDelete();
@@ -173,7 +157,6 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        // 16. Custom Pages Table
         Schema::create('custom_pages', function (Blueprint $table) {
             $table->id();
             $table->foreignId('language_id')->constrained('languages')->cascadeOnDelete();
@@ -186,7 +169,6 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        // 17. Advertisements Table
         Schema::create('advertisements', function (Blueprint $table) {
             $table->id();
             $table->string('title');
@@ -198,7 +180,6 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        // 18. Settings Table (Key-Value pairs)
         Schema::create('settings', function (Blueprint $table) {
             $table->id();
             $table->string('key', 150)->unique();
@@ -207,9 +188,6 @@ return new class extends Migration
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::dropIfExists('settings');

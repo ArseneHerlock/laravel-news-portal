@@ -7,11 +7,6 @@ use App\Http\Controllers\PublicNewsController;
 use App\Http\Controllers\UserPortalController;
 use Illuminate\Support\Facades\Route;
 
-/*
-|--------------------------------------------------------------------------
-| Public News & Editorial Portal Routes (Member 2 Scope)
-|--------------------------------------------------------------------------
-*/
 Route::get('/', [PublicNewsController::class, 'index'])->name('home');
 Route::get('/blogs', [PublicNewsController::class, 'blogs'])->name('blogs.index');
 Route::get('/blog/{slug?}', [PublicNewsController::class, 'show'])->name('blogs.show');
@@ -26,11 +21,6 @@ Route::post('/newsletter/subscribe', [PublicNewsController::class, 'subscribeNew
 Route::get('/language/switch/{code}', [PublicNewsController::class, 'switchLanguage'])->name('language.switch');
 Route::get('/rss.xml', [PublicNewsController::class, 'rssFeed'])->name('rss.feed');
 
-/*
-|--------------------------------------------------------------------------
-| Authentication & Role Switching Routes (Member 1 Scope)
-|--------------------------------------------------------------------------
-*/
 Route::get('/login', [AuthController::class, 'showUserLogin'])->name('login');
 Route::get('/user/login', [AuthController::class, 'showUserLogin'])->name('user.login');
 Route::get('/author/login', [AuthController::class, 'showAuthorLogin'])->name('author.login');
@@ -45,11 +35,6 @@ Route::post('/register', [AuthController::class, 'register'])->name('register.su
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 Route::get('/demo-switch/{role}', [AuthController::class, 'demoSwitch'])->name('demo.switch');
 
-/*
-|--------------------------------------------------------------------------
-| Authenticated Reader Interactions & User Portal Routes (Member 1 & 3 Scope)
-|--------------------------------------------------------------------------
-*/
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', fn () => redirect(auth()->user()->dashboardRoute()))->name('dashboard');
 
@@ -58,18 +43,17 @@ Route::middleware('auth')->group(function () {
 
     Route::prefix('user')->name('user.')->group(function () {
         Route::get('/dashboard', [UserPortalController::class, 'dashboard'])->name('dashboard');
+        Route::get('/settings', [UserPortalController::class, 'settings'])->name('settings');
+        Route::get('/apply-author', [UserPortalController::class, 'applyAuthor'])->name('apply-author');
+        
         Route::put('/profile', [UserPortalController::class, 'updateProfile'])->name('profile.update');
         Route::put('/password', [UserPortalController::class, 'updatePassword'])->name('password.update');
         Route::post('/request-author', [UserPortalController::class, 'requestAuthorRole'])->name('request-author');
         Route::post('/tickets', [UserPortalController::class, 'storeTicket'])->name('tickets.store');
+        Route::post('/tickets/{ticket}/replies', [UserPortalController::class, 'replyToTicket'])->name('tickets.reply');
     });
 });
 
-/*
-|--------------------------------------------------------------------------
-| Author Studio Routes (Member 3 Scope - Accessible to Authors & Admins)
-|--------------------------------------------------------------------------
-*/
 Route::middleware(['auth', 'role:author,admin'])->prefix('author')->name('author.')->group(function () {
     Route::get('/dashboard', [AuthorPortalController::class, 'dashboard'])->name('dashboard');
     Route::get('/posts', [AuthorPortalController::class, 'posts'])->name('posts');
@@ -80,26 +64,30 @@ Route::middleware(['auth', 'role:author,admin'])->prefix('author')->name('author
     Route::delete('/posts/{post}', [AuthorPortalController::class, 'destroy'])->name('posts.destroy');
 });
 
-/*
-|--------------------------------------------------------------------------
-| Admin Console Routes (Member 4 Scope - Accessible to Admins)
-|--------------------------------------------------------------------------
-*/
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/dashboard', [AdminPortalController::class, 'dashboard'])->name('dashboard');
+    
     Route::get('/posts', [AdminPortalController::class, 'posts'])->name('posts');
     Route::patch('/posts/{post}/moderate', [AdminPortalController::class, 'moderatePost'])->name('posts.moderate');
     Route::post('/posts/bulk-action', [AdminPortalController::class, 'bulkAction'])->name('posts.bulk');
 
+    Route::get('/categories', [AdminPortalController::class, 'categories'])->name('categories');
     Route::post('/categories', [AdminPortalController::class, 'storeCategory'])->name('categories.store');
     Route::delete('/categories/{category}', [AdminPortalController::class, 'destroyCategory'])->name('categories.destroy');
 
     Route::post('/tags', [AdminPortalController::class, 'storeTag'])->name('tags.store');
     Route::delete('/tags/{tag}', [AdminPortalController::class, 'destroyTag'])->name('tags.destroy');
 
+    Route::get('/comments', [AdminPortalController::class, 'comments'])->name('comments');
     Route::patch('/comments/{comment}/moderate', [AdminPortalController::class, 'moderateComment'])->name('comments.moderate');
     Route::delete('/comments/{comment}', [AdminPortalController::class, 'destroyComment'])->name('comments.destroy');
 
+    Route::get('/users', [AdminPortalController::class, 'users'])->name('users');
     Route::patch('/users/{user}/role', [AdminPortalController::class, 'updateUserRole'])->name('users.role');
+
+    Route::get('/messages', [AdminPortalController::class, 'messages'])->name('messages');
     Route::patch('/messages/{message}/read', [AdminPortalController::class, 'markMessageRead'])->name('messages.read');
+    Route::get('/tickets', [AdminPortalController::class, 'tickets'])->name('tickets');
+    Route::post('/tickets/{ticket}/reply', [AdminPortalController::class, 'replyToTicket'])->name('tickets.reply');
+    Route::patch('/tickets/{ticket}/status', [AdminPortalController::class, 'updateTicketStatus'])->name('tickets.status');
 });

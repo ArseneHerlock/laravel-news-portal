@@ -89,22 +89,16 @@ class Post extends Model
 
     public function scopePublished(Builder $query): Builder
     {
-        return $query->where('status', 'published');
+        return $query->where('status', 'published')
+                     ->where('published_at', '<=', now());
     }
 
-    /**
-     * Auto-calculate estimated reading time in minutes (200 words per minute).
-     */
     public function getReadingTimeAttribute(): int
     {
         $wordCount = str_word_count(strip_tags((string) $this->content));
-
         return max(1, (int) ceil($wordCount / 200));
     }
 
-    /**
-     * Resolve post cover image with a reliable fallback SVG/local image.
-     */
     public function getImageUrlAttribute(): string
     {
         if (! $this->image) {

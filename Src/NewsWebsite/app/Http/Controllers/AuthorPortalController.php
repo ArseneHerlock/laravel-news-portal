@@ -10,6 +10,8 @@ use App\Models\Post;
 use App\Models\Tag;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -18,7 +20,6 @@ class AuthorPortalController extends Controller
     public function dashboard(Request $request): View
     {
         $user = $request->user();
-
         $postsQuery = Post::where('user_id', $user->id);
 
         $stats = [
@@ -31,17 +32,8 @@ class AuthorPortalController extends Controller
             'total_comments' => Comment::whereHas('post', fn ($q) => $q->where('user_id', $user->id))->count(),
         ];
 
-        $recentPosts = Post::with('category')
-            ->where('user_id', $user->id)
-            ->latest()
-            ->take(8)
-            ->get();
-
-        $recentComments = Comment::with(['post', 'user'])
-            ->whereHas('post', fn ($q) => $q->where('user_id', $user->id))
-            ->latest()
-            ->take(6)
-            ->get();
+        $recentPosts = Post::with('category')->where('user_id', $user->id)->latest()->take(8)->get();
+        $recentComments = Comment::with(['post', 'user'])->whereHas('post', fn ($q) => $q->where('user_id', $user->id))->latest()->take(6)->get();
 
         return view('portal.author.dashboard', compact('user', 'stats', 'recentPosts', 'recentComments'));
     }
@@ -52,8 +44,7 @@ class AuthorPortalController extends Controller
         $statusFilter = $request->input('status', 'all');
         $search = trim((string) $request->input('search', ''));
 
-        $query = Post::with(['category', 'language', 'tags'])
-            ->where('user_id', $user->id);
+        $query = Post::with(['category', 'language', 'tags'])->where('user_id', $user->id);
 
         if (in_array($statusFilter, ['published', 'pending', 'draft', 'rejected'], true)) {
             $query->where('status', $statusFilter);
@@ -102,6 +93,7 @@ class AuthorPortalController extends Controller
             'summary' => ['nullable', 'string', 'max:1000'],
             'content' => ['required', 'string'],
             'status' => ['required', 'in:draft,pending,published'],
+            'published_at' => ['nullable', 'date'],
             'video_url' => ['nullable', 'url', 'max:255'],
             'tags' => ['nullable', 'array'],
             'tags.*' => ['exists:tags,id'],
@@ -112,12 +104,14 @@ class AuthorPortalController extends Controller
         ]);
 
         $user = $request->user();
-
-        // Enforce editorial workflow: Authors submit as 'draft' or 'pending'; only Admins can directly set 'published'
         $status = $validated['status'];
         if (! $user->isAdmin() && $status === 'published') {
             $status = 'pending';
         }
+
+        $publishedAt = $request->filled('published_at') 
+            ? Carbon::parse($validated['published_at']) 
+            : ($status === 'published' ? now() : null);
 
         $slug = $this->generateUniqueSlug(($validated['slug'] ?? null) ?: $validated['title']);
 
@@ -157,7 +151,7 @@ class AuthorPortalController extends Controller
             'is_slider' => $user->isAdmin() ? $request->boolean('is_slider') : false,
             'is_recommended' => $request->boolean('is_recommended'),
             'status' => $status,
-            'published_at' => $status === 'published' ? now() : null,
+            'published_at' => $publishedAt,
             'meta_title' => ($validated['meta_title'] ?? null) ?: $validated['title'],
             'meta_description' => ($validated['meta_description'] ?? null) ?: ($validated['summary'] ?? ''),
             'meta_keywords' => $validated['meta_keywords'] ?? null,
@@ -166,6 +160,8 @@ class AuthorPortalController extends Controller
         if (! empty($validated['tags'])) {
             $post->tags()->sync($validated['tags']);
         }
+
+        Cache::forget('home_page_data');
 
         $message = $status === 'pending'
             ? 'Article submitted to the Editorial Queue (Pending Admin Approval).'
@@ -205,6 +201,7 @@ class AuthorPortalController extends Controller
             'summary' => ['nullable', 'string', 'max:1000'],
             'content' => ['required', 'string'],
             'status' => ['required', 'in:draft,pending,published'],
+            'published_at' => ['nullable', 'date'],
             'video_url' => ['nullable', 'url', 'max:255'],
             'tags' => ['nullable', 'array'],
             'tags.*' => ['exists:tags,id'],
@@ -218,6 +215,10 @@ class AuthorPortalController extends Controller
         if (! $user->isAdmin() && $status === 'published') {
             $status = $post->status === 'published' ? 'published' : 'pending';
         }
+
+        $publishedAt = $request->filled('published_at') 
+            ? Carbon::parse($validated['published_at']) 
+            : (($status === 'published' && ! $post->published_at) ? now() : $post->published_at);
 
         $slug = $this->generateUniqueSlug(($validated['slug'] ?? null) ?: $validated['title'], $post->id);
 
@@ -247,13 +248,15 @@ class AuthorPortalController extends Controller
             'is_recommended' => $request->boolean('is_recommended'),
             'status' => $status,
             'rejection_reason' => $status === 'pending' ? null : $post->rejection_reason,
-            'published_at' => ($status === 'published' && ! $post->published_at) ? now() : $post->published_at,
+            'published_at' => $publishedAt,
             'meta_title' => ($validated['meta_title'] ?? null) ?: $validated['title'],
             'meta_description' => ($validated['meta_description'] ?? null) ?: ($validated['summary'] ?? ''),
             'meta_keywords' => $validated['meta_keywords'] ?? null,
         ]);
 
         $post->tags()->sync($validated['tags'] ?? []);
+
+        Cache::forget('home_page_data');
 
         return redirect()->route($user->isAdmin() ? 'admin.posts' : 'author.posts')
             ->with('success', 'Article "'.$post->title.'" updated successfully.');
@@ -267,6 +270,7 @@ class AuthorPortalController extends Controller
         }
 
         $post->delete();
+        Cache::forget('home_page_data');
 
         return back()->with('success', 'Article deleted.');
     }
