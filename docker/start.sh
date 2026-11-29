@@ -3,6 +3,10 @@ set -e
 
 PORT="${PORT:-10000}"
 
+if [ -z "${APP_URL:-}" ] && [ -n "${RENDER_EXTERNAL_URL:-}" ]; then
+    export APP_URL="${RENDER_EXTERNAL_URL}"
+fi
+
 sed -ri "s/Listen [0-9]+/Listen ${PORT}/g" /etc/apache2/ports.conf
 sed -ri "s/:[0-9]+/:${PORT}/g" /etc/apache2/sites-available/000-default.conf
 
