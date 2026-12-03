@@ -10,7 +10,7 @@ fi
 sed -ri "s/Listen [0-9]+/Listen ${PORT}/g" /etc/apache2/ports.conf
 sed -ri "s/:[0-9]+/:${PORT}/g" /etc/apache2/sites-available/000-default.conf
 
-mkdir -p storage/framework/sessions storage/framework/views storage/framework/cache storage/logs bootstrap/cache storage/app/public
+mkdir -p storage/framework/sessions storage/framework/views storage/framework/cache storage/logs bootstrap/cache storage/app/public/uploads/posts/content storage/app/public/uploads/avatars
 chown -R www-data:www-data storage bootstrap/cache
 
 rm -f public/storage

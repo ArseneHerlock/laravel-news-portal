@@ -1,19 +1,23 @@
 services:
   - type: web
-    name: zaira-news-portal
+    name: huit-news-portal
     runtime: docker
     plan: free
     dockerfilePath: ./Dockerfile
     healthCheckPath: /up
     envVars:
       - key: APP_NAME
-        value: "Zaira News Portal"
+        value: "Huit — Cổng Tin Tức & Tạp Chí"
       - key: APP_ENV
         value: production
       - key: APP_DEBUG
         value: "false"
       - key: APP_KEY
         sync: false
+      - key: APP_LOCALE
+        value: vi
+      - key: APP_FALLBACK_LOCALE
+        value: vi
       - key: LOG_CHANNEL
         value: stderr
       - key: DB_CONNECTION
@@ -38,3 +42,25 @@ services:
         value: sync
       - key: FILESYSTEM_DISK
         value: local
+      - key: MAIL_MAILER
+        value: smtp
+      - key: MAIL_SCHEME
+        value: smtp
+      - key: MAIL_HOST
+        value: smtp.gmail.com
+      - key: MAIL_PORT
+        value: "587"
+      - key: MAIL_USERNAME
+        sync: false
+      - key: MAIL_PASSWORD
+        sync: false
+      - key: MAIL_FROM_ADDRESS
+        sync: false
+      - key: MAIL_FROM_NAME
+        value: "Huit — Cổng Tin Tức & Tạp Chí"
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_REDIRECT_URI
+        value: /auth/google/callback
