@@ -4,17 +4,13 @@ use App\Http\Controllers\AdminPortalController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\AuthorPortalController;
 use App\Http\Controllers\AuthorWorkspaceController;
+use App\Http\Controllers\ForgotPasswordController;
 use App\Http\Controllers\PublicNewsController;
 use App\Http\Controllers\SocialAuthController;
 use App\Http\Controllers\SubscriptionController;
 use App\Http\Controllers\UserPortalController;
 use Illuminate\Support\Facades\Route;
 
-/*
-|--------------------------------------------------------------------------
-| Public News & Editorial Portal Routes (Member 2 Scope)
-|--------------------------------------------------------------------------
-*/
 Route::get('/', [PublicNewsController::class, 'index'])->name('home');
 Route::get('/blogs', [PublicNewsController::class, 'blogs'])->name('blogs.index');
 Route::get('/blog/{slug?}', [PublicNewsController::class, 'show'])->name('blogs.show');
@@ -40,11 +36,6 @@ Route::get('/unsubscribe/{token}', [SubscriptionController::class, 'unsubscribe'
     ->name('subscriptions.unsubscribe');
 Route::get('/rss.xml', [PublicNewsController::class, 'rssFeed'])->name('rss.feed');
 
-/*
-|--------------------------------------------------------------------------
-| Authentication & Role Switching Routes (Member 1 Scope)
-|--------------------------------------------------------------------------
-*/
 Route::get('/login', [AuthController::class, 'showUserLogin'])->name('login');
 Route::get('/user/login', [AuthController::class, 'showUserLogin'])->name('user.login');
 Route::get('/author/login', [AuthController::class, 'showAuthorLogin'])->name('author.login');
@@ -53,6 +44,15 @@ Route::get('/admin/login', [AuthController::class, 'showAdminLogin'])->name('adm
 Route::post('/login', [AuthController::class, 'login'])
     ->middleware('throttle:10,1')
     ->name('login.submit');
+
+Route::get('/forgot-password', [ForgotPasswordController::class, 'showLinkRequestForm'])->name('password.request');
+Route::post('/forgot-password', [ForgotPasswordController::class, 'sendResetLinkEmail'])
+    ->middleware('throttle:5,1')
+    ->name('password.email');
+Route::get('/reset-password/{token}', [ForgotPasswordController::class, 'showResetForm'])->name('password.reset');
+Route::post('/reset-password', [ForgotPasswordController::class, 'reset'])
+    ->middleware('throttle:5,1')
+    ->name('password.update');
 
 Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
 Route::get('/user/register', [AuthController::class, 'showRegister'])->name('user.register');
@@ -70,11 +70,6 @@ Route::get('/auth/{provider}/callback', [SocialAuthController::class, 'callback'
     ->middleware('throttle:15,1')
     ->name('social.callback');
 
-/*
-|--------------------------------------------------------------------------
-| Authenticated Reader Interactions & User Portal Routes (Member 1 & 3 Scope)
-|--------------------------------------------------------------------------
-*/
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', fn () => redirect(auth()->user()->dashboardRoute()))->name('dashboard');
 
@@ -94,11 +89,6 @@ Route::middleware('auth')->group(function () {
     });
 });
 
-/*
-|--------------------------------------------------------------------------
-| Author Studio Routes (Member 3 Scope - Accessible to Authors & Admins)
-|--------------------------------------------------------------------------
-*/
 Route::middleware(['auth', 'role:author,admin'])->prefix('author')->name('author.')->group(function () {
     Route::get('/dashboard', [AuthorPortalController::class, 'dashboard'])->name('dashboard');
     Route::get('/posts', [AuthorPortalController::class, 'posts'])->name('posts');
@@ -112,14 +102,12 @@ Route::middleware(['auth', 'role:author,admin'])->prefix('author')->name('author
         ->middleware('throttle:20,1')
         ->name('media.upload');
 
-    // Blog Comments Management
     Route::get('/comments', [AuthorWorkspaceController::class, 'comments'])->name('comments');
     Route::get('/comments/{comment}', [AuthorWorkspaceController::class, 'showComment'])->name('comments.show');
     Route::patch('/comments/{comment}/moderate', [AuthorWorkspaceController::class, 'moderateComment'])->name('comments.moderate');
     Route::post('/comments/{comment}/reply', [AuthorWorkspaceController::class, 'replyComment'])->name('comments.reply');
     Route::delete('/comments/{comment}', [AuthorWorkspaceController::class, 'destroyComment'])->name('comments.destroy');
 
-    // Saved Articles (Editorial Wishlist equivalent), Author Profile, Password & Support Tickets
     Route::get('/saved', [AuthorWorkspaceController::class, 'savedPosts'])->name('saved');
     Route::get('/profile', [AuthorWorkspaceController::class, 'editProfile'])->name('profile');
     Route::put('/profile', [AuthorWorkspaceController::class, 'updateProfile'])->name('profile.update');
@@ -135,11 +123,6 @@ Route::middleware(['auth', 'role:author,admin'])->prefix('author')->name('author
     Route::delete('/tickets/{ticket}', [AuthorWorkspaceController::class, 'destroyTicket'])->name('tickets.destroy');
 });
 
-/*
-|--------------------------------------------------------------------------
-| Admin Console Routes (Member 4 Scope - Accessible to Admins)
-|--------------------------------------------------------------------------
-*/
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/dashboard', [AdminPortalController::class, 'dashboard'])->name('dashboard');
     Route::get('/posts', [AdminPortalController::class, 'posts'])->name('posts');

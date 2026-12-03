@@ -18,11 +18,11 @@ use App\Services\NotificationDispatchService;
 use App\Services\RankingService;
 use App\Services\SiteSettingsService;
 use App\Support\HtmlSanitizer;
+use App\Support\MediaStorage;
 use App\Support\SlugGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -205,9 +205,7 @@ class AdminPortalController extends Controller
         } elseif ($validated['action'] === 'delete') {
             $images = (clone $query)->pluck('image');
             foreach ($images as $img) {
-                if ($img && str_starts_with($img, 'storage/uploads/')) {
-                    Storage::disk('public')->delete(Str::after($img, 'storage/'));
-                }
+                MediaStorage::delete($img);
             }
             $query->delete();
         } else {
@@ -324,7 +322,6 @@ class AdminPortalController extends Controller
 
         $targetRole = Role::findOrFail($validated['role_id']);
 
-        // Prevent demoting or banning oneself
         if ($user->id === $request->user()->id && ($targetRole->name !== UserRole::ADMIN->value || $validated['status'] !== 'active')) {
             return back()->with('error', 'Bạn không thể tự hạ quyền hoặc khóa tài khoản quản trị của chính mình.');
         }

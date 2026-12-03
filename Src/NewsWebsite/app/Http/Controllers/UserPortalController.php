@@ -7,10 +7,10 @@ use App\Models\Bookmark;
 use App\Models\Comment;
 use App\Models\Subscription;
 use App\Models\Ticket;
+use App\Support\MediaStorage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -65,11 +65,8 @@ class UserPortalController extends Controller
         ];
 
         if ($request->hasFile('avatar')) {
-            if ($user->avatar && str_starts_with($user->avatar, 'storage/uploads/')) {
-                Storage::disk('public')->delete(Str::after($user->avatar, 'storage/'));
-            }
-            $storedPath = $request->file('avatar')->store('uploads/avatars', 'public');
-            $payload['avatar'] = 'storage/'.$storedPath;
+            MediaStorage::delete($user->avatar);
+            $payload['avatar'] = MediaStorage::upload($request->file('avatar'), 'uploads/avatars');
         }
 
         $user->update($payload);

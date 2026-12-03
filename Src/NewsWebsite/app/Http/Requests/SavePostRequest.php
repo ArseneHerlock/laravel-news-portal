@@ -11,9 +11,6 @@ class SavePostRequest extends FormRequest
         return $this->user() !== null && ($this->user()->isAdmin() || $this->user()->isAuthor());
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     public function rules(): array
     {
         return [
@@ -22,7 +19,7 @@ class SavePostRequest extends FormRequest
             'language_id' => ['required', 'exists:languages,id'],
             'category_id' => ['required', 'exists:categories,id'],
             'post_type' => ['nullable', 'in:article,video,audio'],
-            'summary' => ['nullable', 'string', 'max:1000'],
+            'summary' => ['nullable', 'string', 'max:5000'],
             'content' => ['required', 'string'],
             'status' => ['required', 'in:draft,pending,published'],
             'video_url' => ['nullable', 'url', 'max:255'],

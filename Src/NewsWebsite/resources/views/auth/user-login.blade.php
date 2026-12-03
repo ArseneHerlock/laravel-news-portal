@@ -51,7 +51,10 @@
             </div>
 
             <div class="mb-3">
-              <label class="form-label small fw-semibold" for="password">Mật khẩu</label>
+              <div class="d-flex justify-content-between align-items-center">
+                <label class="form-label small fw-semibold mb-1" for="password">Mật khẩu</label>
+                <a href="{{ route('password.request') }}" class="small text-primary">Quên mật khẩu?</a>
+              </div>
               <div class="password-input-wrapper position-relative">
                 <input type="password" name="password" id="password"
                        class="form-control form-control-lg pe-5 @error('password') is-invalid @enderror"

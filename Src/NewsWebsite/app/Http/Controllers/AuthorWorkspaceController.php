@@ -7,10 +7,10 @@ use App\Models\AuthorProfile;
 use App\Models\Bookmark;
 use App\Models\Comment;
 use App\Models\Ticket;
+use App\Support\MediaStorage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -138,11 +138,8 @@ class AuthorWorkspaceController extends Controller
         ];
 
         if ($request->hasFile('avatar')) {
-            if ($user->avatar && str_starts_with($user->avatar, 'storage/uploads/')) {
-                Storage::disk('public')->delete(Str::after($user->avatar, 'storage/'));
-            }
-            $storedPath = $request->file('avatar')->store('uploads/avatars', 'public');
-            $userPayload['avatar'] = 'storage/'.$storedPath;
+            MediaStorage::delete($user->avatar);
+            $userPayload['avatar'] = MediaStorage::upload($request->file('avatar'), 'uploads/avatars');
         }
 
         $user->update($userPayload);
@@ -222,7 +219,7 @@ class AuthorWorkspaceController extends Controller
 
         $attachmentPath = null;
         if ($request->hasFile('attachment')) {
-            $attachmentPath = 'storage/'.$request->file('attachment')->store('uploads/tickets', 'public');
+            $attachmentPath = MediaStorage::upload($request->file('attachment'), 'uploads/tickets');
         }
 
         $ticket = Ticket::create([
@@ -262,7 +259,7 @@ class AuthorWorkspaceController extends Controller
 
         $attachmentPath = null;
         if ($request->hasFile('attachment')) {
-            $attachmentPath = 'storage/'.$request->file('attachment')->store('uploads/tickets', 'public');
+            $attachmentPath = MediaStorage::upload($request->file('attachment'), 'uploads/tickets');
         }
 
         $ticket->replies()->create([
@@ -291,9 +288,7 @@ class AuthorWorkspaceController extends Controller
         $this->authorizeTicket($request, $ticket);
 
         foreach ($ticket->replies as $reply) {
-            if ($reply->file_attachment && str_starts_with($reply->file_attachment, 'storage/uploads/')) {
-                Storage::disk('public')->delete(Str::after($reply->file_attachment, 'storage/'));
-            }
+            MediaStorage::delete($reply->file_attachment);
         }
 
         $ticket->delete();
