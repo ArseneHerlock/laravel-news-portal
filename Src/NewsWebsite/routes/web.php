@@ -3,7 +3,10 @@
 use App\Http\Controllers\AdminPortalController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\AuthorPortalController;
+use App\Http\Controllers\AuthorWorkspaceController;
 use App\Http\Controllers\PublicNewsController;
+use App\Http\Controllers\SocialAuthController;
+use App\Http\Controllers\SubscriptionController;
 use App\Http\Controllers\UserPortalController;
 use Illuminate\Support\Facades\Route;
 
@@ -19,11 +22,22 @@ Route::get('/author-profile/{username?}', [PublicNewsController::class, 'author'
 
 Route::get('/about', [PublicNewsController::class, 'about'])->name('pages.about');
 Route::get('/contact', [PublicNewsController::class, 'contact'])->name('pages.contact');
-Route::post('/contact', [PublicNewsController::class, 'submitContact'])->name('pages.contact.submit');
+Route::post('/contact', [PublicNewsController::class, 'submitContact'])
+    ->middleware('throttle:5,1')
+    ->name('pages.contact.submit');
 Route::get('/privacy-policy', [PublicNewsController::class, 'privacyPolicy'])->name('pages.privacy');
 
-Route::post('/newsletter/subscribe', [PublicNewsController::class, 'subscribeNewsletter'])->name('newsletter.subscribe');
-Route::get('/language/switch/{code}', [PublicNewsController::class, 'switchLanguage'])->name('language.switch');
+Route::post('/newsletter/subscribe', [PublicNewsController::class, 'subscribeNewsletter'])
+    ->middleware('throttle:5,1')
+    ->name('newsletter.subscribe');
+Route::post('/follow/author/{author}', [SubscriptionController::class, 'toggleAuthor'])
+    ->middleware('throttle:20,1')
+    ->name('subscriptions.author.toggle');
+Route::post('/follow/category/{category}', [SubscriptionController::class, 'toggleCategory'])
+    ->middleware('throttle:20,1')
+    ->name('subscriptions.category.toggle');
+Route::get('/unsubscribe/{token}', [SubscriptionController::class, 'unsubscribe'])
+    ->name('subscriptions.unsubscribe');
 Route::get('/rss.xml', [PublicNewsController::class, 'rssFeed'])->name('rss.feed');
 
 /*
@@ -36,14 +50,25 @@ Route::get('/user/login', [AuthController::class, 'showUserLogin'])->name('user.
 Route::get('/author/login', [AuthController::class, 'showAuthorLogin'])->name('author.login');
 Route::get('/admin/login', [AuthController::class, 'showAdminLogin'])->name('admin.login');
 
-Route::post('/login', [AuthController::class, 'login'])->name('login.submit');
+Route::post('/login', [AuthController::class, 'login'])
+    ->middleware('throttle:10,1')
+    ->name('login.submit');
 
 Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
 Route::get('/user/register', [AuthController::class, 'showRegister'])->name('user.register');
-Route::post('/register', [AuthController::class, 'register'])->name('register.submit');
+Route::post('/register', [AuthController::class, 'register'])
+    ->middleware('throttle:5,1')
+    ->name('register.submit');
 
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 Route::get('/demo-switch/{role}', [AuthController::class, 'demoSwitch'])->name('demo.switch');
+
+Route::get('/auth/{provider}/redirect', [SocialAuthController::class, 'redirect'])
+    ->middleware('throttle:15,1')
+    ->name('social.redirect');
+Route::get('/auth/{provider}/callback', [SocialAuthController::class, 'callback'])
+    ->middleware('throttle:15,1')
+    ->name('social.callback');
 
 /*
 |--------------------------------------------------------------------------
@@ -53,8 +78,12 @@ Route::get('/demo-switch/{role}', [AuthController::class, 'demoSwitch'])->name('
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', fn () => redirect(auth()->user()->dashboardRoute()))->name('dashboard');
 
-    Route::post('/blog/{post}/comments', [PublicNewsController::class, 'storeComment'])->name('blogs.comments.store');
-    Route::post('/blog/{post}/bookmark', [PublicNewsController::class, 'toggleBookmark'])->name('blogs.bookmark.toggle');
+    Route::post('/blog/{post}/comments', [PublicNewsController::class, 'storeComment'])
+        ->middleware('throttle:10,1')
+        ->name('blogs.comments.store');
+    Route::post('/blog/{post}/bookmark', [PublicNewsController::class, 'toggleBookmark'])
+        ->middleware('throttle:30,1')
+        ->name('blogs.bookmark.toggle');
 
     Route::prefix('user')->name('user.')->group(function () {
         Route::get('/dashboard', [UserPortalController::class, 'dashboard'])->name('dashboard');
@@ -73,11 +102,37 @@ Route::middleware('auth')->group(function () {
 Route::middleware(['auth', 'role:author,admin'])->prefix('author')->name('author.')->group(function () {
     Route::get('/dashboard', [AuthorPortalController::class, 'dashboard'])->name('dashboard');
     Route::get('/posts', [AuthorPortalController::class, 'posts'])->name('posts');
+    Route::post('/posts/bulk-action', [AuthorPortalController::class, 'bulkPosts'])->name('posts.bulk');
     Route::get('/posts/create', [AuthorPortalController::class, 'create'])->name('posts.create');
     Route::post('/posts', [AuthorPortalController::class, 'store'])->name('posts.store');
     Route::get('/posts/{post}/edit', [AuthorPortalController::class, 'edit'])->name('posts.edit');
     Route::put('/posts/{post}', [AuthorPortalController::class, 'update'])->name('posts.update');
     Route::delete('/posts/{post}', [AuthorPortalController::class, 'destroy'])->name('posts.destroy');
+    Route::post('/media/upload', [AuthorPortalController::class, 'uploadEditorImage'])
+        ->middleware('throttle:20,1')
+        ->name('media.upload');
+
+    // Blog Comments Management
+    Route::get('/comments', [AuthorWorkspaceController::class, 'comments'])->name('comments');
+    Route::get('/comments/{comment}', [AuthorWorkspaceController::class, 'showComment'])->name('comments.show');
+    Route::patch('/comments/{comment}/moderate', [AuthorWorkspaceController::class, 'moderateComment'])->name('comments.moderate');
+    Route::post('/comments/{comment}/reply', [AuthorWorkspaceController::class, 'replyComment'])->name('comments.reply');
+    Route::delete('/comments/{comment}', [AuthorWorkspaceController::class, 'destroyComment'])->name('comments.destroy');
+
+    // Saved Articles (Editorial Wishlist equivalent), Author Profile, Password & Support Tickets
+    Route::get('/saved', [AuthorWorkspaceController::class, 'savedPosts'])->name('saved');
+    Route::get('/profile', [AuthorWorkspaceController::class, 'editProfile'])->name('profile');
+    Route::put('/profile', [AuthorWorkspaceController::class, 'updateProfile'])->name('profile.update');
+    Route::get('/change-password', [AuthorWorkspaceController::class, 'editPassword'])->name('password');
+    Route::put('/change-password', [AuthorWorkspaceController::class, 'updatePassword'])->name('password.update');
+
+    Route::get('/tickets', [AuthorWorkspaceController::class, 'tickets'])->name('tickets');
+    Route::get('/tickets/create', [AuthorWorkspaceController::class, 'createTicket'])->name('tickets.create');
+    Route::post('/tickets', [AuthorWorkspaceController::class, 'storeTicket'])->name('tickets.store');
+    Route::get('/tickets/{ticket}', [AuthorWorkspaceController::class, 'showTicket'])->name('tickets.show');
+    Route::post('/tickets/{ticket}/reply', [AuthorWorkspaceController::class, 'replyTicket'])->name('tickets.reply');
+    Route::patch('/tickets/{ticket}/close', [AuthorWorkspaceController::class, 'closeTicket'])->name('tickets.close');
+    Route::delete('/tickets/{ticket}', [AuthorWorkspaceController::class, 'destroyTicket'])->name('tickets.destroy');
 });
 
 /*
@@ -102,4 +157,5 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
 
     Route::patch('/users/{user}/role', [AdminPortalController::class, 'updateUserRole'])->name('users.role');
     Route::patch('/messages/{message}/read', [AdminPortalController::class, 'markMessageRead'])->name('messages.read');
+    Route::put('/settings', [AdminPortalController::class, 'updateSettings'])->name('settings.update');
 });

@@ -5,10 +5,12 @@ namespace App\Http\Controllers;
 use App\Models\AuthorProfile;
 use App\Models\Bookmark;
 use App\Models\Comment;
+use App\Models\Subscription;
 use App\Models\Ticket;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -29,6 +31,11 @@ class UserPortalController extends Controller
             ->get();
 
         $tickets = Ticket::where('user_id', $user->id)->latest()->get();
+        $subscriptions = Subscription::with('followable')
+            ->where('is_active', true)
+            ->where(fn ($q) => $q->where('user_id', $user->id)->orWhere('email', mb_strtolower($user->email)))
+            ->latest()
+            ->get();
 
         $stats = [
             'bookmarks_count' => $bookmarks->count(),
@@ -37,7 +44,7 @@ class UserPortalController extends Controller
             'tickets_count' => $tickets->count(),
         ];
 
-        return view('portal.user.dashboard', compact('user', 'bookmarks', 'comments', 'tickets', 'stats'));
+        return view('portal.user.dashboard', compact('user', 'bookmarks', 'comments', 'tickets', 'subscriptions', 'stats'));
     }
 
     public function updateProfile(Request $request): RedirectResponse
@@ -48,11 +55,26 @@ class UserPortalController extends Controller
             'name' => ['required', 'string', 'max:150'],
             'phone' => ['nullable', 'string', 'max:20'],
             'bio' => ['nullable', 'string', 'max:1000'],
+            'avatar' => ['nullable', 'image', 'max:2048'],
         ]);
 
-        $user->update($validated);
+        $payload = [
+            'name' => $validated['name'],
+            'phone' => $validated['phone'] ?? null,
+            'bio' => $validated['bio'] ?? null,
+        ];
 
-        return back()->with('success', 'Your profile details have been updated.');
+        if ($request->hasFile('avatar')) {
+            if ($user->avatar && str_starts_with($user->avatar, 'storage/uploads/')) {
+                Storage::disk('public')->delete(Str::after($user->avatar, 'storage/'));
+            }
+            $storedPath = $request->file('avatar')->store('uploads/avatars', 'public');
+            $payload['avatar'] = 'storage/'.$storedPath;
+        }
+
+        $user->update($payload);
+
+        return back()->with('success', 'Đã cập nhật thông tin hồ sơ của bạn.');
     }
 
     public function updatePassword(Request $request): RedirectResponse
@@ -66,7 +88,7 @@ class UserPortalController extends Controller
             'password' => Hash::make($validated['password']),
         ]);
 
-        return back()->with('success', 'Your password has been changed successfully.');
+        return back()->with('success', 'Đổi mật khẩu thành công.');
     }
 
     public function requestAuthorRole(Request $request): RedirectResponse
@@ -87,7 +109,7 @@ class UserPortalController extends Controller
             ]
         );
 
-        return back()->with('success', 'Your Author application has been submitted for Admin approval!');
+        return back()->with('success', 'Đã gửi đơn đăng ký trở thành Tác giả để Quản trị viên phê duyệt!');
     }
 
     public function storeTicket(Request $request): RedirectResponse
@@ -111,6 +133,6 @@ class UserPortalController extends Controller
             'message' => $validated['message'],
         ]);
 
-        return back()->with('success', 'Support ticket '.$ticket->ticket_code.' created successfully.');
+        return back()->with('success', 'Đã tạo phiếu hỗ trợ '.$ticket->ticket_code.' thành công.');
     }
 }
