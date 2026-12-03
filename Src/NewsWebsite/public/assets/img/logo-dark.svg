@@ -1,1 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="160" height="44" viewBox="0 0 160 44"><rect x="2" y="4" width="36" height="36" rx="8" fill="#F4796C"/><text x="20" y="29" font-family="Arial, sans-serif" font-size="22" font-weight="800" fill="#ffffff" text-anchor="middle">Z</text><text x="48" y="30" font-family="Arial, sans-serif" font-size="26" font-weight="800" fill="#183354">Zaira</text><circle cx="117" cy="27" r="4" fill="#F4796C"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="174" height="40" viewBox="0 0 174 40">
+  <rect x="2" y="4" width="32" height="32" fill="#79553a" stroke="#1e1e24" stroke-width="2"/>
+  <rect x="3" y="5" width="30" height="10" fill="#5d9b3b"/>
+  <rect x="8" y="13" width="5" height="5" fill="#5d9b3b"/>
+  <rect x="20" y="13" width="6" height="4" fill="#4e8a31"/>
+  <rect x="13" y="21" width="5" height="5" fill="#5c3d28"/>
+  <rect x="22" y="25" width="5" height="5" fill="#5c3d28"/>
+  <text x="42" y="26" font-family="'Chakra Petch', 'Segoe UI', sans-serif" font-size="22" font-weight="700" letter-spacing="1" fill="#18181b">HUIT</text>
+  <rect x="104" y="9" width="63" height="20" fill="#5d9b3b" stroke="#1e1e24" stroke-width="1.5"/>
+  <text x="135.5" y="23" text-anchor="middle" font-family="'Chakra Petch', 'Segoe UI', sans-serif" font-size="11" font-weight="700" fill="#ffffff">TIN TỨC</text>
+</svg>

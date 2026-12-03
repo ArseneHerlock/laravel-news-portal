@@ -1,0 +1,514 @@
+@import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700&display=swap');
+
+:root {
+  --mc-grass: #5d9b3b;
+  --mc-grass-dark: #3e7024;
+  --mc-dirt: #79553a;
+  --mc-stone: #e7e5dd;
+  --mc-stone-border: #1e1e24;
+  --mc-gold: #eab308;
+  --mc-ink: #18181b;
+  --mc-muted: #52525b;
+  --mc-bg: #f3f1ea;
+  --mc-surface: #ffffff;
+  --mc-rule: #d4d1c7;
+  --mc-shadow: rgba(24, 24, 27, 0.18);
+  --bs-primary: #4e8a31;
+  --bs-primary-rgb: 78, 138, 49;
+  --bs-body-bg: #f3f1ea;
+  --bs-body-color: #18181b;
+  --bs-body-color-rgb: 24, 24, 27;
+  --bs-body-font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  --bs-border-color: #d4d1c7;
+  --bs-border-radius: 0px;
+  --bs-border-radius-sm: 0px;
+  --bs-border-radius-lg: 0px;
+}
+
+/* Minecraft Night Theme */
+[data-bs-theme="dark"] {
+  --mc-grass: #6cc349;
+  --mc-grass-dark: #4f9d31;
+  --mc-ink: #f4f4f5;
+  --mc-muted: #a1a1aa;
+  --mc-bg: #111319;
+  --mc-surface: #1b1f29;
+  --mc-rule: #2e3444;
+  --mc-stone: #252a37;
+  --mc-stone-border: #090b10;
+  --mc-shadow: rgba(0, 0, 0, 0.55);
+  --bs-primary: #5d9b3b;
+  --bs-primary-rgb: 93, 155, 59;
+  --bs-body-bg: #111319;
+  --bs-body-color: #e4e4e7;
+  --bs-body-color-rgb: 228, 228, 231;
+  --bs-emphasis-color: #f4f4f5;
+  --bs-emphasis-color-rgb: 244, 244, 245;
+  --bs-tertiary-bg: #181c25;
+  --bs-border-color: #2e3444;
+  --bs-secondary-color: #a1a1aa;
+  --bs-card-bg: var(--mc-surface);
+  --bs-card-border-color: var(--mc-rule);
+  --bs-list-group-color: var(--mc-ink);
+  --bs-list-group-border-color: var(--mc-rule);
+  --bs-table-bg: var(--mc-surface);
+  --bs-table-color: var(--mc-ink);
+  --bs-table-border-color: var(--mc-rule);
+}
+
+body {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background-color: var(--mc-bg);
+  background-image:
+    linear-gradient(to right, rgba(24, 24, 27, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(24, 24, 27, 0.035) 1px, transparent 1px);
+  background-size: 24px 24px;
+  color: var(--bs-body-color);
+  line-height: 1.62;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+[data-bs-theme="dark"] body {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+}
+
+h1, h2, h3, h4, h5, h6, .news-serif {
+  font-family: 'Chakra Petch', 'Inter', sans-serif;
+  letter-spacing: 0.01em;
+  color: var(--mc-ink);
+}
+
+a { text-decoration: none; color: inherit; transition: color 0.14s ease; }
+a:hover { color: var(--mc-grass); }
+
+/* Square Voxel Controls & Primary Button */
+.card, .btn, .form-control, .form-select, .badge, .alert, .dropdown-menu, .input-group-text {
+  border-radius: 0 !important;
+}
+
+.btn {
+  font-family: 'Chakra Petch', sans-serif;
+  font-weight: 700;
+  border-width: 2px;
+  box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.3), inset -2px -2px 0 rgba(0, 0, 0, 0.25);
+}
+.btn:active { transform: translateY(1px); box-shadow: inset 2px 2px 0 rgba(0, 0, 0, 0.25); }
+
+.btn-primary {
+  --bs-btn-bg: #4e8a31;
+  --bs-btn-border-color: #1e1e24;
+  --bs-btn-hover-bg: #3e7024;
+  --bs-btn-hover-border-color: #1e1e24;
+  --bs-btn-active-bg: #3e7024;
+  --bs-btn-active-border-color: #1e1e24;
+}
+
+[data-bs-theme="dark"] .btn-primary {
+  --bs-btn-bg: #5d9b3b;
+  --bs-btn-border-color: #090b10;
+  --bs-btn-hover-bg: #6cc349;
+  --bs-btn-hover-border-color: #090b10;
+  color: #ffffff;
+}
+
+/* Minecraft Day/Night Toggle */
+.mc-theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0.28rem 0.65rem;
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 0.78rem;
+  font-weight: 700;
+  background: var(--mc-stone);
+  color: var(--mc-ink);
+  border: 2px solid var(--mc-stone-border);
+  box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.45), inset -2px -2px 0 rgba(0, 0, 0, 0.2);
+  cursor: pointer;
+}
+.mc-theme-toggle:hover { border-color: var(--mc-grass); }
+.mc-theme-toggle:active { transform: translateY(1px); }
+[data-bs-theme="dark"] .mc-theme-toggle {
+  background: #272d3d;
+  color: #fde047;
+  border-color: #090b10;
+  box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.12), inset -2px -2px 0 rgba(0, 0, 0, 0.45);
+}
+
+.text-primary { color: var(--mc-grass) !important; }
+.bg-primary { background-color: rgba(var(--bs-primary-rgb), var(--bs-bg-opacity, 1)) !important; }
+.border-primary { border-color: var(--mc-grass) !important; }
+
+.mc-ticker-scroll, .news-cat-nav { scrollbar-width: none; -ms-overflow-style: none; }
+.mc-ticker-scroll::-webkit-scrollbar, .news-cat-nav::-webkit-scrollbar { display: none; }
+
+.form-control, .form-select {
+  border: 2px solid var(--mc-rule);
+  background-color: var(--mc-surface);
+  color: var(--mc-ink);
+}
+.form-control:focus, .form-select:focus {
+  border-color: var(--mc-grass);
+  background-color: var(--mc-surface);
+  color: var(--mc-ink);
+  box-shadow: 0 0 0 2px rgba(108, 195, 73, 0.25);
+}
+.form-control[readonly], .form-control:disabled {
+  background-color: var(--mc-stone);
+  color: var(--mc-ink);
+}
+
+/* Dark Mode contrast guards for Bootstrap 5.1 light styles */
+[data-bs-theme="dark"] .bg-white,
+[data-bs-theme="dark"] .card-header.bg-white,
+[data-bs-theme="dark"] .card-footer.bg-white {
+  background-color: var(--mc-surface) !important;
+  color: var(--mc-ink) !important;
+}
+[data-bs-theme="dark"] .bg-light { background-color: var(--mc-stone) !important; color: var(--mc-ink) !important; }
+[data-bs-theme="dark"] .text-dark, [data-bs-theme="dark"] .text-body { color: var(--mc-ink) !important; }
+[data-bs-theme="dark"] .list-group-item {
+  background-color: var(--mc-surface);
+  color: var(--mc-ink);
+  border-color: var(--mc-rule);
+}
+[data-bs-theme="dark"] .list-group-item-action:hover,
+[data-bs-theme="dark"] .list-group-item-action:focus {
+  color: var(--mc-grass);
+  background-color: rgba(255, 255, 255, 0.04);
+}
+[data-bs-theme="dark"] .border-dark { border-color: #3f4659 !important; }
+[data-bs-theme="dark"] .btn-light, [data-bs-theme="dark"] .btn-outline-dark {
+  background-color: #252a37;
+  border-color: #3f4659;
+  color: #f4f4f5;
+}
+[data-bs-theme="dark"] .btn-outline-secondary {
+  color: #e4e4e7;
+  border-color: #3f4659;
+  background-color: #1f2430;
+}
+[data-bs-theme="dark"] .btn-light:hover,
+[data-bs-theme="dark"] .btn-outline-dark:hover,
+[data-bs-theme="dark"] .btn-outline-secondary:hover {
+  background-color: #32394b;
+  border-color: var(--mc-grass);
+  color: #ffffff;
+}
+[data-bs-theme="dark"] .table > :not(caption) > * > * {
+  background-color: var(--mc-surface);
+  color: var(--mc-ink);
+  border-bottom-color: var(--mc-rule);
+}
+[data-bs-theme="dark"] .table thead th { background-color: var(--mc-stone); color: var(--mc-ink); }
+
+.mc-divider { border: 0; border-top: 2px solid var(--mc-stone-border); opacity: 0.7; }
+[data-bs-theme="dark"] .mc-divider { border-top-color: #353c4f; opacity: 1; }
+
+.mc-count-badge {
+  display: inline-block;
+  padding: 2px 7px;
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 0.74rem;
+  font-weight: 700;
+  background: var(--mc-stone);
+  color: var(--mc-ink);
+  border: 1px solid var(--mc-rule);
+}
+
+.bg-editorial-ink, .bg-huit-navy {
+  background-color: #20232c !important;
+  color: #f4f4f5;
+  border: 3px solid #0f1116;
+  box-shadow: 4px 4px 0 #090b10;
+}
+[data-bs-theme="dark"] .bg-editorial-ink,
+[data-bs-theme="dark"] .bg-huit-navy { background-color: #161922 !important; border-color: #353c4f; }
+
+.logo-for-dark { display: none; }
+[data-bs-theme="dark"] .logo-for-light { display: none; }
+[data-bs-theme="dark"] .logo-for-dark { display: inline-block; }
+
+/* Minecraft Pixel Icons & Torch */
+.mc-px-icon { display: inline-block; vertical-align: -0.15em; image-rendering: pixelated; flex-shrink: 0; }
+.mc-torch-anim { filter: drop-shadow(0 0 4px rgba(250, 204, 21, 0.55)); animation: mcTorchFlicker 2.1s infinite steps(2, end); }
+@keyframes mcTorchFlicker {
+  0%, 100% { filter: drop-shadow(0 0 4px rgba(250, 204, 21, 0.55)); transform: translateY(0); }
+  50% { filter: drop-shadow(0 0 7px rgba(249, 115, 22, 0.85)); transform: translateY(-0.5px); }
+}
+
+.mc-bedrock-strip {
+  height: 6px;
+  background: repeating-linear-gradient(90deg, #3f3f46 0 12px, #27272a 12px 24px, #52525b 24px 36px, #18181b 36px 48px);
+  border-top: 2px solid #090b10;
+}
+.mc-grass-strip {
+  height: 6px;
+  background: repeating-linear-gradient(90deg, #5d9b3b 0 16px, #4e8a31 16px 32px, #6ab044 32px 48px);
+  border-bottom: 2px solid #1e1e24;
+}
+
+/* Public Masthead & Hotbar Category Nav */
+.news-masthead { background: var(--mc-surface); border-bottom: 2px solid var(--mc-rule); }
+.news-cat-bar {
+  background: #3b3d47;
+  border-top: 2px solid #111217;
+  border-bottom: 4px solid var(--mc-dirt);
+  box-shadow: 0 3px 0 #111217;
+  padding: 5px 0;
+  position: sticky;
+  top: 0;
+  z-index: 1020;
+}
+[data-bs-theme="dark"] .news-cat-bar { background: #171a23; border-top-color: #090b10; border-bottom-color: #5c3d28; }
+.news-cat-nav { display: flex; align-items: center; gap: 4px; overflow-x: auto; white-space: nowrap; }
+.news-cat-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0.42rem 0.78rem;
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #e4e4e7;
+  background: #555866;
+  border: 2px solid;
+  border-color: #27272a #8b8f9e #8b8f9e #27272a;
+  box-shadow: inset 1px 1px 0 rgba(0, 0, 0, 0.35);
+}
+.news-cat-link:hover { color: #ffffff; background: #676b7c; }
+.news-cat-link.active {
+  color: #ffffff;
+  background: #4e8a31;
+  border-color: #ffffff #18181b #18181b #ffffff;
+  box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.25), 0 0 0 1px #18181b;
+}
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 3px solid var(--mc-stone-border);
+  padding-bottom: 0.45rem;
+  margin-bottom: 1.15rem;
+  position: relative;
+}
+[data-bs-theme="dark"] .section-heading { border-bottom-color: #353c4f; }
+.section-heading::before { content: ''; position: absolute; bottom: -3px; left: 0; width: 64px; height: 3px; background: var(--mc-grass); }
+.section-heading h2, .section-heading h3, .section-heading h4 {
+  font-family: 'Chakra Petch', sans-serif;
+  font-weight: 700;
+  font-size: 1.05rem;
+  text-transform: uppercase;
+  margin: 0;
+}
+
+.mc-panel {
+  background: var(--mc-surface);
+  border: 2px solid var(--mc-stone-border);
+  box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.6), inset -2px -2px 0 rgba(0, 0, 0, 0.12), 4px 4px 0 var(--mc-shadow);
+}
+[data-bs-theme="dark"] .mc-panel {
+  border-color: #353c4f;
+  box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.06), inset -2px -2px 0 rgba(0, 0, 0, 0.4), 4px 4px 0 var(--mc-shadow);
+}
+
+.mc-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 0.78rem;
+  font-weight: 700;
+  background: var(--mc-stone);
+  color: var(--mc-ink);
+  border: 2px solid var(--mc-rule);
+}
+.mc-tag:hover { border-color: var(--mc-grass); background: #4e8a31; color: #ffffff; }
+.mc-tag-gem { width: 6px; height: 6px; background: #22d3ee; border: 1px solid #0e7490; display: inline-block; }
+
+/* Article Thumbnails & Feeds */
+.news-lead-img, .news-sub-img, .news-feed-thumb, .horizontal-thumb {
+  object-fit: cover;
+  border: 2px solid var(--mc-stone-border);
+}
+.news-lead-img { width: 100%; height: 305px; }
+.news-sub-img { width: 100%; height: 132px; }
+.news-feed-thumb { width: 210px; height: 134px; flex-shrink: 0; }
+.horizontal-thumb { width: 92px; height: 68px; flex-shrink: 0; }
+@media (max-width: 575.98px) { .news-feed-thumb { width: 118px; height: 86px; } }
+
+.post-thumb-wrap img { width: 100%; height: 195px; object-fit: cover; border-bottom: 2px solid var(--mc-rule); }
+.news-feed-item {
+  background: var(--mc-surface);
+  border: 2px solid var(--mc-rule);
+  padding: 0.9rem;
+  margin-bottom: 0.9rem;
+  transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+.news-feed-item:hover { border-color: var(--mc-grass); transform: translate(-1px, -1px); box-shadow: 3px 3px 0 rgba(108, 195, 73, 0.3); }
+
+.news-rank-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  font-family: 'Chakra Petch', sans-serif;
+  font-weight: 700;
+  background: var(--mc-stone);
+  border: 2px solid var(--mc-stone-border);
+}
+[data-bs-theme="dark"] .news-rank-num { border-color: #3f4659; }
+.news-rank-top { background: var(--mc-gold); color: #18181b !important; border-color: #18181b !important; }
+.news-meta { font-size: 0.78rem; color: var(--mc-muted); }
+.news-kicker {
+  display: inline-block;
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #ffffff;
+  background: #4e8a31;
+  padding: 1px 7px;
+  border: 1px solid #1e1e24;
+}
+
+@media (min-width: 992px) {
+  .border-end-lg { border-right: 1px solid var(--bs-border-color) !important; }
+  .news-col-divider { border-left: 2px dashed var(--mc-rule); padding-left: 1.5rem; }
+  .news-sub-col + .news-sub-col { border-left: 2px dashed var(--mc-rule); }
+}
+
+.card { background-color: var(--mc-surface); border: 2px solid var(--mc-rule); }
+
+/* Reading Progress Bar & Article Body */
+#reading-progress-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 6px;
+  width: 0%;
+  background: repeating-linear-gradient(90deg, #80ff20 0 18px, #2f6110 18px 20px);
+  border-bottom: 2px solid #090b10;
+  z-index: 9999;
+  transition: width 0.1s ease-out;
+}
+.blog-content { font-size: 1.04rem; line-height: 1.78; }
+.blog-content h2, .blog-content h3 { margin-top: 1.75rem; margin-bottom: 0.7rem; font-weight: 700; }
+.blog-content p { margin-bottom: 1.15rem; }
+.blog-content blockquote { border-inline-start: 4px solid var(--mc-grass); padding: 0.75rem 1.2rem; margin: 1.4rem 0; background: var(--mc-stone); font-style: italic; }
+.blog-content figure.image { margin: 1.25rem 0; text-align: center; }
+.blog-content figure.image img { max-width: 100%; height: auto; border-radius: 4px; }
+.blog-content figure.image figcaption { font-size: 0.875rem; color: var(--bs-secondary-color); font-style: italic; margin-top: 0.45rem; }
+
+/* Demo Bar */
+.huit-demo-bar { background: #18181b; color: #d4d4d8; font-size: 12px; padding: 5px 0; }
+.huit-demo-bar a.demo-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 10px;
+  font-family: 'Chakra Petch', sans-serif;
+  font-weight: 700;
+  font-size: 11px;
+  background: #27272a;
+  color: #bef264;
+  border: 1px solid #5d9b3b;
+}
+.huit-demo-bar a.demo-pill:hover, .huit-demo-bar a.demo-pill.active { background: #4e8a31; color: #ffffff; }
+
+/* Portal Workspace */
+.portal-shell { display: flex; min-height: 100vh; }
+.portal-sidebar {
+  width: 260px;
+  flex-shrink: 0;
+  background: var(--mc-surface);
+  border-right: 3px solid var(--mc-stone-border);
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.25s ease;
+}
+[data-bs-theme="dark"] .portal-sidebar { border-right-color: #2e3444; }
+.portal-sidebar .nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.6rem 0.9rem;
+  color: var(--mc-ink);
+  font-size: 0.9rem;
+  font-weight: 600;
+  border: 2px solid transparent;
+}
+.portal-sidebar .nav-link:hover { background: var(--mc-stone); border-color: var(--mc-rule); }
+.portal-sidebar .nav-link.active { background: #4e8a31; color: #ffffff; border-color: var(--mc-stone-border); }
+.portal-main { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--mc-bg); }
+@media (max-width: 1199.98px) {
+  .portal-sidebar { position: fixed; inset-block: 0; left: 0; z-index: 1045; transform: translateX(-100%); }
+  body.portal-sidebar-open .portal-sidebar { transform: translateX(0); box-shadow: 4px 0 0 #090b10; }
+}
+
+.portal-badge { display: inline-flex; align-items: center; white-space: nowrap; padding: 2px 9px; font-size: 12px; font-weight: 700; border: 1px solid #1e1e24; }
+.portal-badge.published, .portal-badge.approved, .portal-badge.active { background: #dcfce7; color: #166534; }
+.portal-badge.pending { background: #fef3c7; color: #92400e; }
+.portal-badge.draft { background: #e4e4e7; color: #3f3f46; }
+.portal-badge.rejected, .portal-badge.banned { background: #fee2e2; color: #991b1b; }
+
+.kpi-card { background: var(--mc-surface); border: 2px solid var(--mc-stone-border); box-shadow: 4px 4px 0 var(--mc-shadow); padding: 1rem 1.15rem; }
+[data-bs-theme="dark"] .kpi-card { border-color: #2e3444; }
+
+.mc-portal-tabs { border-bottom: 2px solid var(--mc-stone-border); gap: 4px; }
+[data-bs-theme="dark"] .mc-portal-tabs { border-bottom-color: #2e3444; }
+.mc-portal-tabs .nav-link {
+  font-family: 'Chakra Petch', sans-serif;
+  font-weight: 700;
+  font-size: 0.88rem;
+  color: var(--mc-muted);
+  background: var(--mc-stone);
+  border: 2px solid var(--mc-rule);
+  border-bottom: 0;
+  border-radius: 0 !important;
+  padding: 0.55rem 1rem;
+}
+.mc-portal-tabs .nav-link:hover { color: var(--mc-ink); }
+.mc-portal-tabs .nav-link.active { color: #ffffff; background: #4e8a31; border-color: var(--mc-stone-border); }
+
+.password-input-wrapper .form-control.is-invalid { background-image: none; }
+.password-toggle-btn {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
+  background: transparent;
+  border: 0;
+  color: var(--mc-muted);
+  padding: 4px;
+  cursor: pointer;
+}
+
+/* Zaira Create Blog Overrides (minimal layer on top of BS5 utilities) */
+.zaira-form.card,
+.zaira-form .form-control,
+.zaira-form .form-select,
+.zaira-form .btn,
+.zaira-form .zaira-dropzone,
+.tox-tinymce {
+  border-radius: 8px !important;
+}
+.zaira-form .btn { font-family: inherit; box-shadow: none; border-width: 1px; }
+.zaira-form .btn-primary { --bs-btn-bg: #1f61ec; --bs-btn-border-color: #1f61ec; --bs-btn-hover-bg: #174ec4; --bs-btn-hover-border-color: #174ec4; }
+.zaira-form .text-primary { color: #1f61ec !important; }
+.zaira-form .zaira-dropzone {
+  aspect-ratio: 360 / 157;
+  min-height: 143px;
+  border: 1px dashed #1f61ec;
+  background: var(--bs-tertiary-bg, #fcfdff);
+  cursor: pointer;
+}
+.zaira-form .zaira-dropzone.is-dragover { background: rgba(31, 97, 236, 0.08); }
+.zaira-form .cover-change-pill { opacity: 0; transition: opacity .15s ease; }
+.zaira-form .zaira-dropzone.has-image:hover .cover-change-pill { opacity: 1; }
