@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\UserRole;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -9,6 +10,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -62,19 +64,49 @@ class User extends Authenticatable
         return $this->hasMany(Ticket::class);
     }
 
+    public function socialAccounts(): HasMany
+    {
+        return $this->hasMany(SocialAccount::class);
+    }
+
+    public function subscriptions(): HasMany
+    {
+        return $this->hasMany(Subscription::class);
+    }
+
+    public function followers(): MorphMany
+    {
+        return $this->morphMany(Subscription::class, 'followable');
+    }
+
+    public function roleName(): string
+    {
+        return $this->role?->name ?? UserRole::USER->value;
+    }
+
+    public function getAvatarUrlAttribute(): string
+    {
+        $path = $this->avatar ?: config('huit.defaults.avatar_user', 'assets/img/avatar-user.jpg');
+        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://') || str_starts_with($path, '/')) {
+            return $path;
+        }
+
+        return asset($path);
+    }
+
     public function isAdmin(): bool
     {
-        return $this->role?->name === 'admin' || (int) $this->role_id === 1;
+        return $this->roleName() === UserRole::ADMIN->value;
     }
 
     public function isAuthor(): bool
     {
-        return $this->role?->name === 'author' || (int) $this->role_id === 2;
+        return $this->roleName() === UserRole::AUTHOR->value;
     }
 
     public function isUser(): bool
     {
-        return $this->role?->name === 'user' || (int) $this->role_id === 3;
+        return $this->roleName() === UserRole::USER->value;
     }
 
     public function dashboardRoute(): string

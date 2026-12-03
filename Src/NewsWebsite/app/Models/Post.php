@@ -23,11 +23,16 @@ class Post extends Model
         'video_type',
         'video_url',
         'views_count',
+        'hot_score',
+        'quality_score',
         'is_featured',
         'is_breaking',
         'is_slider',
         'is_recommended',
         'status',
+        'approved_at',
+        'notified_at',
+        'lifetime_minutes',
         'rejection_reason',
         'published_at',
         'meta_title',
@@ -42,8 +47,13 @@ class Post extends Model
             'is_breaking' => 'boolean',
             'is_slider' => 'boolean',
             'is_recommended' => 'boolean',
+            'approved_at' => 'datetime',
+            'notified_at' => 'datetime',
+            'lifetime_minutes' => 'integer',
             'published_at' => 'datetime',
             'views_count' => 'integer',
+            'hot_score' => 'float',
+            'quality_score' => 'float',
         ];
     }
 
@@ -93,22 +103,48 @@ class Post extends Model
     }
 
     /**
-     * Auto-calculate estimated reading time in minutes (200 words per minute).
+     * Format persisted database lifetime_minutes (since admin approval) for display.
      */
-    public function getReadingTimeAttribute(): int
+    public function getLifetimeTextAttribute(): string
     {
-        $wordCount = str_word_count(strip_tags((string) $this->content));
+        if (! $this->approved_at) {
+            return 'Chưa duyệt';
+        }
 
-        return max(1, (int) ceil($wordCount / 200));
+        $minutes = max(0, (int) $this->lifetime_minutes);
+        if ($minutes < 60) {
+            return $minutes . ' phút';
+        }
+        if ($minutes < 1440) {
+            return (int) floor($minutes / 60) . ' giờ';
+        }
+
+        return (int) floor($minutes / 1440) . ' ngày';
     }
 
     /**
-     * Resolve post cover image with a reliable fallback SVG/local image.
+     * Persist updated lifetime_minutes in database for all approved posts.
+     */
+    public static function syncApprovedLifetimes(): void
+    {
+        $now = now();
+        static::whereNotNull('approved_at')
+            ->get(['id', 'approved_at', 'lifetime_minutes'])
+            ->each(function (self $post) use ($now): void {
+                $mins = (int) $post->approved_at->diffInMinutes($now);
+                if ($post->lifetime_minutes !== $mins) {
+                    $post->forceFill(['lifetime_minutes' => $mins])->saveQuietly();
+                }
+            });
+    }
+
+    /**
+     * Resolve post cover image with a reliable local photo fallback.
      */
     public function getImageUrlAttribute(): string
     {
         if (! $this->image) {
-            return asset('assets/img/default-post.svg');
+            return asset(config('huit.defaults.post_image', 'assets/img/newsroom.jpg'));
         }
         if (str_starts_with($this->image, 'http://') || str_starts_with($this->image, 'https://') || str_starts_with($this->image, '/')) {
             return $this->image;

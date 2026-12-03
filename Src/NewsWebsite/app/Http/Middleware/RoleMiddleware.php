@@ -16,7 +16,7 @@ class RoleMiddleware
         $user = $request->user();
 
         if (! $user) {
-            return redirect()->route('login')->with('error', 'Please sign in to access this area.');
+            return redirect()->route('login')->with('error', 'Vui lòng đăng nhập để truy cập khu vực này.');
         }
 
         if ($user->status === 'banned') {
@@ -25,22 +25,18 @@ class RoleMiddleware
             $request->session()->regenerateToken();
 
             return redirect()->route('login')->withErrors([
-                'email' => 'Your account has been suspended by an administrator.',
+                'email' => 'Tài khoản của bạn đã bị quản trị viên tạm khóa.',
             ]);
         }
 
-        $userRole = $user->role?->name ?? match ((int) $user->role_id) {
-            1 => 'admin',
-            2 => 'author',
-            default => 'user',
-        };
+        $userRole = $user->roleName();
 
         // Admin has universal access or check if user's role is in allowed roles
-        if (in_array($userRole, $roles, true) || $userRole === 'admin') {
+        if ($user->isAdmin() || in_array($userRole, $roles, true)) {
             return $next($request);
         }
 
         return redirect($user->dashboardRoute())
-            ->with('error', 'You do not have permission to access that section.');
+            ->with('error', 'Bạn không có quyền truy cập vào khu vực đó.');
     }
 }
