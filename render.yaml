@@ -41,7 +41,21 @@ services:
       - key: QUEUE_CONNECTION
         value: sync
       - key: FILESYSTEM_DISK
-        value: local
+        value: s3
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
+      - key: AWS_DEFAULT_REGION
+        value: ap-southeast-1
+      - key: AWS_BUCKET
+        value: news-media
+      - key: AWS_URL
+        value: https://yylfeulasdckiebvoxhm.supabase.co/storage/v1/object/public/news-media
+      - key: AWS_ENDPOINT
+        value: https://yylfeulasdckiebvoxhm.storage.supabase.co/storage/v1/s3
+      - key: AWS_USE_PATH_STYLE_ENDPOINT
+        value: "true"
       - key: MAIL_MAILER
         value: smtp
       - key: MAIL_SCHEME

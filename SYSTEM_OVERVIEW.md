@@ -233,9 +233,13 @@ Bộ test nằm tại `Src/NewsWebsite/tests/Feature/HuitNewsPortalTest.php` g�
 
 ---
 
-## 7. Những điểm đang chờ mở rộng / Lưu ý khi triển khai Production
+## 7. Hạ tầng Production & Các tính năng mở rộng đã hoàn thiện
 
-1. **Lưu trữ file upload trên Cloud (S3 / R2 / Cloudinary):** Hiện tại ảnh bìa, ảnh chèn TinyMCE và avatar upload đang lưu trên disk `public` (`storage/app/public/uploads/...`). Khi chạy trên gói Render Free (`FILESYSTEM_DISK=local`), dữ liệu đĩa cục bộ sẽ mất khi container khởi động lại — cần nối thêm Object Storage (S3/Supabase/Cloudflare R2 hoặc Cloudinary) nếu lưu ảnh upload lâu dài trên production.
-2. **Quên mật khẩu qua Email:** Bảng `password_reset_tokens` và Gmail SMTP đã sẵn sàng, chỉ cần bổ sung thêm controller/route/view gửi link đặt lại mật khẩu.
-
-3. **Cấu hình Render Environment:** File `.env` được loại khỏi Git; khi deploy lên Render cần khai báo thêm các biến `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` và bộ `MAIL_*` trực tiếp trên Render Dashboard, đồng thời đổi `contact_email` trong Admin CMS sang email tòa soạn thực tế.
+1. **Lưu trữ tệp đa phương tiện trên Cloud (Supabase Storage — S3 Compatible):**
+   - Tích hợp driver `league/flysystem-aws-s3-v3` và lớp chuẩn hóa `App\Support\MediaStorage` (`FILESYSTEM_DISK=s3`) kết nối tới bucket công khai `news-media` trên Supabase Storage.
+   - Toàn bộ ảnh bìa bài viết (`uploads/posts`), ảnh chèn nội tuyến TinyMCE (`uploads/posts/content`), ảnh đại diện (`uploads/avatars`) và tệp đính kèm phiếu hỗ trợ (`uploads/tickets`) được lưu trữ bền vững trực tiếp trên Cloud (vẫn giữ cơ chế fallback `public` disk ở môi trường local), khắc phục hoàn toàn rủi ro mất dữ liệu đĩa cục bộ khi container Render Free khởi động lại.
+2. **Khôi phục mật khẩu qua Email (`ForgotPasswordController` & `ResetPasswordMail`):**
+   - Bổ sung đầy đủ quy trình `/forgot-password` → gửi email HTML tiếng Việt qua Gmail SMTP kèm mã token bảo mật (lưu dạng hash trong bảng `password_reset_tokens`, giới hạn tần suất `throttle:5,1`, hết hạn sau 60 phút) → `/reset-password/{token}` cập nhật mật khẩu mới cho cả Độc giả, Tác giả và Quản trị viên.
+3. **Cấu hình & Lưu ý triển khai Production trên Render (`render.yaml`):**
+   - File `.env` được loại khỏi Git; các biến môi trường chuẩn và nhóm cấu hình `FILESYSTEM_DISK=s3` của Supabase Storage đã được khai báo sẵn trong `render.yaml`.
+   - Khi triển khai thực tế trên Render Dashboard, cần điền đầy đủ các biến bí mật (`sync: false`: `APP_KEY`, `DB_PASSWORD`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, bộ `MAIL_*` và `GOOGLE_*`), thêm URL callback thực tế của Render (`https://<domain-render>/auth/google/callback`) vào **Authorized redirect URIs** trên Google Cloud Console, đồng thời cập nhật `contact_email` trong Admin CMS sang email tòa soạn thực tế.
