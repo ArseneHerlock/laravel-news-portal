@@ -1,111 +1,121 @@
 <!DOCTYPE html>
-<html class="no-js" lang="en">
+<html lang="vi">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="x-ua-compatible" content="ie=edge">
-  <title>{{ $portalTitle }} - Zaira</title>
+  <title>{{ $portalTitle }} — Huit</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="shortcut icon" href="{{ asset('assets/img/logo-dark.svg') }}" type="image/svg+xml">
   <link rel="stylesheet" href="{{ asset('assets/css/bootstrap.min.css') }}">
-  <link rel="stylesheet" href="{{ asset('assets/backend/css/all.min.css') }}">
-  <link rel="stylesheet" href="{{ asset('assets/backend/css/app-V2aRcIkD.css') }}">
-  <link rel="stylesheet" href="{{ asset('assets/backend/css/style.css') }}">
-  <link rel="stylesheet" href="{{ asset('assets/backend/css/custom.css') }}">
+  <link rel="stylesheet" href="{{ asset('assets/css/fontawesome-all.min.css') }}">
+  <link rel="stylesheet" href="{{ asset('assets/css/editorial.css') }}">
 </head>
-<body class="!overflow-y-auto bg-white sm:bg-bg">
-  <div class="min-h-screen sm:p-6 grid lg:grid-cols-2 gap-6 overflow-y-auto">
-    <div class="hidden lg:flex bg-headline flex-col justify-between rounded-2xl overflow-hidden p-8">
-      <div>
-        <a href="{{ route('home') }}">
-          <img src="{{ asset('assets/img/logo-light.svg') }}" alt="Zaira" style="height: 42px;" />
-        </a>
-      </div>
-      <div class="my-auto text-center px-6">
-        <span class="badge bg-danger mb-3 px-3 py-1 text-uppercase">{{ $portalRole === 'admin' ? 'Admin Moderation Console' : 'Author Publishing Studio' }}</span>
-        <h1 class="text-[34px] leading-[120%] text-white font-semibold mb-4">{{ $portalTitle }}</h1>
-        <p class="text-white/75 mb-6">Manage articles, editorial workflows, categories, and community discussions on the Zaira News &amp; Magazine platform.</p>
-        <img src="{{ asset($portalRole === 'admin' ? 'assets/img/post-cloud-2.svg' : 'assets/img/post-tech-1.svg') }}" alt="Portal Preview" class="rounded-xl shadow-lg mx-auto" style="max-height: 260px;" />
-      </div>
-      <div class="text-white/60 text-sm text-center">
-        Open Source Programming Course • Laravel 13 &amp; TiDB Cloud
-      </div>
-    </div>
-
-    <div class="w-full flex items-center justify-center sm:p-6">
-      <div class="w-full max-w-[540px] h-fit bg-white p-6 sm:p-10 rounded-2xl shadow-sm border">
-        <div class="mb-6">
-          <div class="d-flex justify-content-between align-items-center mb-2">
-            <h2 class="h3 fw-bold mb-0">{{ $portalTitle }}</h2>
-            <a href="{{ route('home') }}" class="btn btn-sm btn-outline-secondary"><i class="fas fa-home me-1"></i>Public Site</a>
-          </div>
-          <p class="text-muted small mb-0">Sign in with your {{ $portalRole }} credentials or use the 1-click demo button below.</p>
-        </div>
-
-        @if($errors->any())
-          <div class="alert alert-danger py-2 small">
-            @foreach($errors->all() as $err)
-              <div>{{ $err }}</div>
-            @endforeach
-          </div>
-        @endif
-
-        <!-- 1-Click Auto-Fill Demo Box -->
-        <div class="p-3 mb-4 rounded border bg-light d-flex justify-content-between align-items-center flex-wrap gap-2">
-          <div class="small">
-            <strong>Demo {{ ucfirst($portalRole) }}:</strong> <code>{{ $demoEmail }}</code> / <code>{{ $demoPassword }}</code>
-          </div>
-          <button type="button" class="btn btn-sm btn-primary" onclick="fillDemoCredentials('{{ $demoEmail }}', '{{ $demoPassword }}')">
-            Auto-Fill Credentials
-          </button>
-        </div>
-
-        <form method="POST" action="{{ route('login.submit') }}">
-          @csrf
-          <div class="mb-4">
-            <label class="form-label fw-semibold" for="email">Email Address</label>
-            <input name="email" id="email" type="email" class="form-control form-control-lg"
-                   placeholder="Enter your email" value="{{ old('email', $demoEmail) }}" required />
-          </div>
-
-          <div class="mb-4">
-            <label class="form-label fw-semibold" for="password">Password</label>
-            <div class="position-relative">
-              <input type="password" name="password" id="password"
-                     placeholder="Enter your password" value="{{ $demoPassword }}" class="form-control form-control-lg pe-5" required />
-              <button type="button" class="btn btn-sm btn-link position-absolute top-50 end-0 translate-middle-y me-2 text-secondary"
-                      onclick="togglePassword('password')">
-                <i class="far fa-eye"></i>
-              </button>
+<body class="bg-light min-vh-100 d-flex align-items-center py-4">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-xl-10">
+        <div class="card border shadow-sm overflow-hidden rounded-4">
+          <div class="row g-0">
+            <div class="col-lg-5 bg-editorial-ink text-white p-4 p-lg-5 d-none d-lg-flex flex-column justify-content-between">
+              <div>
+                <a href="{{ route('home') }}">
+                  <img src="{{ asset('assets/img/logo-light.svg') }}" alt="Huit" height="34" />
+                </a>
+              </div>
+              <div class="my-4">
+                <span class="badge bg-primary mb-3 px-3 py-2 text-uppercase">
+                  {{ $portalRole === 'admin' ? 'Khu vực Quản trị viên' : 'Không gian Tác giả' }}
+                </span>
+                <h1 class="h2 text-white fw-bold mb-3">{{ $portalTitle }}</h1>
+                <p class="text-secondary small mb-0">
+                  Quản lý bài viết, quy trình kiểm duyệt biên tập, chuyên mục và thảo luận bạn đọc trên tòa soạn điện tử Huit.
+                </p>
+              </div>
+              <div class="text-secondary small">
+                Laravel 13 &amp; TiDB Cloud
+              </div>
             </div>
-          </div>
 
-          <div class="d-flex justify-content-between align-items-center mb-4">
-            <div class="form-check">
-              <input id="remember" name="remember" type="checkbox" class="form-check-input" checked />
-              <label for="remember" class="form-check-label small">Remember session</label>
-            </div>
-            <div class="small">
-              @if($portalRole === 'admin')
-                <a href="{{ route('author.login') }}" class="text-primary">Switch to Author Login</a>
-              @else
-                <a href="{{ route('admin.login') }}" class="text-primary">Switch to Admin Login</a>
+            <div class="col-lg-7 p-4 p-sm-5 bg-white">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h4 fw-bold mb-0">{{ $portalTitle }}</h2>
+                <a href="{{ route('home') }}" class="btn btn-sm btn-outline-secondary">
+                  <i class="fas fa-home me-1"></i>Trang chủ
+                </a>
+              </div>
+              <p class="text-muted small mb-4">Đăng nhập bằng tài khoản {{ $portalRole === 'admin' ? 'Quản trị viên' : 'Tác giả' }} để tiếp tục.</p>
+
+              @if($errors->any())
+                <div class="alert alert-danger py-2 small">
+                  @foreach($errors->all() as $err)
+                    <div>{{ $err }}</div>
+                  @endforeach
+                </div>
+              @endif
+
+              @if(\App\Http\Controllers\AuthController::isDemoEnabled())
+                <div class="p-3 mb-4 rounded border bg-light d-flex justify-content-between align-items-center flex-wrap gap-2">
+                  <div class="small">
+                    <strong>Tài khoản mẫu:</strong> <code>{{ $demoEmail }}</code> / <code>{{ $demoPassword }}</code>
+                  </div>
+                  <button type="button" class="btn btn-sm btn-primary" data-demo-email="{{ $demoEmail }}" data-demo-pass="{{ $demoPassword }}">
+                    Điền nhanh
+                  </button>
+                </div>
+              @endif
+
+              <form method="POST" action="{{ route('login.submit') }}">
+                @csrf
+                <div class="mb-3">
+                  <label class="form-label fw-semibold small" for="email">Địa chỉ Email</label>
+                  <input name="email" id="email" type="email" class="form-control form-control-lg"
+                         placeholder="Nhập email" value="{{ old('email', $demoEmail) }}" required />
+                </div>
+
+                <div class="mb-3">
+                  <label class="form-label fw-semibold small" for="password">Mật khẩu</label>
+                  <div class="position-relative">
+                    <input type="password" name="password" id="password"
+                           placeholder="Nhập mật khẩu" value="{{ $demoPassword }}" class="form-control form-control-lg pe-5" required />
+                    <button type="button" class="password-toggle-btn" data-toggle-password="password" aria-label="Ẩn/hiện mật khẩu">
+                      <i class="far fa-eye"></i>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                  <div class="form-check">
+                    <input id="remember" name="remember" type="checkbox" class="form-check-input" checked />
+                    <label for="remember" class="form-check-label small">Ghi nhớ phiên</label>
+                  </div>
+                  <div class="small">
+                    @if($portalRole === 'admin')
+                      <a href="{{ route('author.login') }}" class="text-primary">Sang đăng nhập Tác giả</a>
+                    @else
+                      <a href="{{ route('admin.login') }}" class="text-primary">Sang đăng nhập Quản trị</a>
+                    @endif
+                  </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-lg w-100">
+                  Đăng nhập {{ $portalRole === 'admin' ? 'Trang Quản trị' : 'Góc Tác giả' }}
+                </button>
+              </form>
+
+              @if(\App\Http\Controllers\AuthController::isDemoEnabled())
+                <div class="mt-4 pt-3 border-top text-center small">
+                  Muốn vào thử nhanh?
+                  <a href="{{ route('demo.switch', $portalRole) }}" class="fw-bold text-primary ms-1">
+                    Đăng nhập 1 chạm với vai trò {{ $portalRole === 'admin' ? 'Quản trị' : 'Tác giả' }} <i class="fas fa-bolt"></i>
+                  </a>
+                </div>
               @endif
             </div>
           </div>
-
-          <button type="submit" class="btn btn-primary btn-lg w-100">Sign In to {{ ucfirst($portalRole) }} Portal</button>
-        </form>
-
-        <div class="mt-4 pt-3 border-top text-center small">
-          Want to test immediately?
-          <a href="{{ route('demo.switch', $portalRole) }}" class="fw-bold text-danger ms-1">
-            Instant 1-Click Login as {{ ucfirst($portalRole) }} <i class="fas fa-bolt"></i>
-          </a>
         </div>
       </div>
     </div>
   </div>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-  <script src="{{ asset('assets/js/zaira-lite.js') }}"></script>
+  <script src="{{ asset('assets/js/huit-lite.js') }}"></script>
 </body>
 </html>

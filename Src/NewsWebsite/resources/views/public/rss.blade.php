@@ -1,10 +1,10 @@
 <?php echo '<?xml version="1.0" encoding="UTF-8"?>'; ?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
-    <title>{{ $globalSettings['site_name'] ?? 'Zaira — News & Magazine Portal' }}</title>
+    <title>{{ $globalSettings['site_name'] ?? 'Huit — Cổng Tin Tức & Tạp Chí' }}</title>
     <link>{{ route('home') }}</link>
-    <description>{{ $globalSettings['site_tagline'] ?? 'Open-Source News & Magazine Publishing System' }}</description>
-    <language>en-us</language>
+    <description>{{ $globalSettings['site_tagline'] ?? 'Hệ thống xuất bản tin tức & tạp chí mã nguồn mở' }}</description>
+    <language>vi</language>
     <atom:link href="{{ route('rss.feed') }}" rel="self" type="application/rss+xml" />
     @foreach($posts as $post)
       <item>

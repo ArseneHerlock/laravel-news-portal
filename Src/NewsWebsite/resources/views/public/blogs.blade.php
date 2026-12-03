@@ -1,112 +1,116 @@
 @extends('layouts.public')
 
-@section('title', ($activeCategory ? $activeCategory->name . ' News' : ($activeTag ? '#' . $activeTag->name . ' Articles' : 'Article Archive')) . ' | Zaira News')
+@section('title', ($activeCategory ? 'Chuyên mục ' . $activeCategory->name : ($activeTag ? '#' . $activeTag->name : 'Kho bài viết')) . ' | Huit')
 
 @section('content')
-  <div class="breadcrumb-area py-3 bg-body-tertiary border-bottom">
+  <div class="py-2 bg-body-tertiary border-bottom">
     <div class="container">
       <nav aria-label="breadcrumb">
-        <ol class="breadcrumb mb-0">
-          <li class="breadcrumb-item"><a href="{{ route('home') }}">Home</a></li>
-          <li class="breadcrumb-item"><a href="{{ route('blogs.index') }}">Articles</a></li>
+        <ol class="breadcrumb mb-0 small">
+          <li class="breadcrumb-item"><a href="{{ route('home') }}">Trang chủ</a></li>
+          <li class="breadcrumb-item"><a href="{{ route('blogs.index') }}">Tin tức</a></li>
           @if($activeCategory)
             <li class="breadcrumb-item active" aria-current="page">{{ $activeCategory->name }}</li>
           @elseif($activeTag)
             <li class="breadcrumb-item active" aria-current="page">#{{ $activeTag->name }}</li>
           @elseif($search !== '')
-            <li class="breadcrumb-item active" aria-current="page">Search: "{{ $search }}"</li>
+            <li class="breadcrumb-item active" aria-current="page">Tìm kiếm: "{{ $search }}"</li>
           @else
-            <li class="breadcrumb-item active" aria-current="page">All Archives</li>
+            <li class="breadcrumb-item active" aria-current="page">Tất cả bài viết</li>
           @endif
         </ol>
       </nav>
     </div>
   </div>
 
-  <section class="pt-50 pb-60">
+  <section class="py-4">
     <div class="container">
       <div class="row g-4">
         <div class="col-lg-8">
-          <!-- Filter & Search Summary Bar -->
-          <div class="card border-0 shadow-sm mb-4">
-            <div class="card-body p-3 d-flex flex-wrap justify-content-between align-items-center gap-3">
-              <div>
-                <h1 class="h4 mb-1">
-                  @if($activeCategory)
-                    Category: <span class="text-primary">{{ $activeCategory->name }}</span>
-                  @elseif($activeTag)
-                    Topic Tag: <span class="text-primary">#{{ $activeTag->name }}</span>
-                  @elseif($search !== '')
-                    Search Results for: <span class="text-primary">"{{ $search }}"</span>
-                  @else
-                    All Published Articles
-                  @endif
-                </h1>
-                @if($activeCategory && $activeCategory->description)
-                  <p class="text-muted small mb-0">{{ $activeCategory->description }}</p>
-                @endif
-              </div>
-
-              <form action="{{ route('blogs.index') }}" method="GET" class="d-flex gap-2 align-items-center">
+          <div class="border-bottom border-2 border-dark pb-3 mb-4 d-flex flex-wrap justify-content-between align-items-end gap-3">
+            <div>
+              <h1 class="h3 fw-bold mb-1">
                 @if($activeCategory)
-                  <input type="hidden" name="category" value="{{ $activeCategory->slug }}" />
+                  {{ $activeCategory->name }}
+                @elseif($activeTag)
+                  Chủ đề: <span class="text-primary">#{{ $activeTag->name }}</span>
+                @elseif($search !== '')
+                  Kết quả tìm kiếm: <span class="text-primary">"{{ $search }}"</span>
+                @else
+                  Kho bài viết
                 @endif
-                @if($activeTag)
-                  <input type="hidden" name="tag" value="{{ $activeTag->slug }}" />
-                @endif
-                @if($search !== '')
-                  <input type="hidden" name="search" value="{{ $search }}" />
-                @endif
-                <select name="sort" class="form-select form-select-sm" onchange="this.form.submit()">
-                  <option value="latest" {{ $sort === 'latest' ? 'selected' : '' }}>Sort by: Latest</option>
-                  <option value="popular" {{ $sort === 'popular' ? 'selected' : '' }}>Sort by: Most Viewed</option>
-                </select>
-                @if($activeCategory || $activeTag || $search !== '')
-                  <a href="{{ route('blogs.index') }}" class="btn btn-sm btn-outline-secondary text-nowrap">Clear Filter</a>
-                @endif
-              </form>
+              </h1>
+              @if($activeCategory && $activeCategory->description)
+                <p class="text-muted small mb-2">{{ $activeCategory->description }}</p>
+              @endif
+              @if($activeCategory)
+                <x-follow-form
+                  :action="route('subscriptions.category.toggle', $activeCategory)"
+                  :following="$isFollowingCategory"
+                  :label="'Theo dõi chuyên mục ' . $activeCategory->name"
+                  :active-label="'Đang theo dõi ' . $activeCategory->name"
+                  :compact="true" />
+              @endif
             </div>
+
+            <form action="{{ route('blogs.index') }}" method="GET" class="d-flex gap-2 align-items-center">
+              @if($activeCategory)
+                <input type="hidden" name="category" value="{{ $activeCategory->slug }}" />
+              @endif
+              @if($activeTag)
+                <input type="hidden" name="tag" value="{{ $activeTag->slug }}" />
+              @endif
+              @if($search !== '')
+                <input type="hidden" name="search" value="{{ $search }}" />
+              @endif
+              <select name="sort" class="form-select form-select-sm" onchange="this.form.submit()">
+                <option value="latest" {{ $sort === 'latest' ? 'selected' : '' }}>Mới nhất</option>
+                <option value="hot" {{ $sort === 'hot' ? 'selected' : '' }}>Thịnh hành (Reddit Hot)</option>
+                <option value="best" {{ $sort === 'best' ? 'selected' : '' }}>Chất lượng nhất (Wilson)</option>
+                <option value="popular" {{ $sort === 'popular' ? 'selected' : '' }}>Đọc nhiều nhất</option>
+              </select>
+              @if($activeCategory || $activeTag || $search !== '')
+                <a href="{{ route('blogs.index') }}" class="btn btn-sm btn-outline-secondary text-nowrap">Xóa lọc</a>
+              @endif
+            </form>
           </div>
 
           @if($posts->isEmpty())
-            <div class="card border-0 shadow-sm p-5 text-center">
+            <div class="border rounded-1 p-5 text-center bg-body-tertiary">
               <div class="mb-3 text-muted"><i class="far fa-newspaper fa-3x"></i></div>
-              <h4>No matching articles found</h4>
-              <p class="text-muted mb-4">Try clearing your search filter or exploring another news category.</p>
-              <div>
-                <a href="{{ route('blogs.index') }}" class="btn btn-primary">Reset All Filters</a>
-              </div>
+              <h4>Không tìm thấy bài viết phù hợp</h4>
+              <p class="text-muted mb-4">Hãy thử xóa bộ lọc tìm kiếm hoặc xem chuyên mục khác.</p>
+              <a href="{{ route('blogs.index') }}" class="btn btn-primary btn-sm">Xem tất cả bài viết</a>
             </div>
           @else
-            <div class="row g-4">
+            <div>
               @foreach($posts as $post)
-                <div class="col-md-6">
-                  <article class="card h-100 border-0 shadow-sm">
-                    <div class="post-thumb-wrap">
-                      <a href="{{ route('blogs.show', $post->slug) }}">
-                        <img src="{{ $post->image_url }}" alt="{{ $post->title }}" />
-                      </a>
-                    </div>
-                    <div class="card-body d-flex flex-column">
-                      <div class="d-flex justify-content-between align-items-center mb-2">
-                        <a href="{{ route('blogs.index', ['category' => $post->category?->slug]) }}" class="badge bg-primary">
-                          {{ $post->category?->name ?? 'News' }}
+                <article class="news-feed-item">
+                  <div class="d-flex gap-3 align-items-start">
+                    <a href="{{ route('blogs.show', $post->slug) }}" class="flex-shrink-0">
+                      <img src="{{ $post->image_url }}" alt="{{ $post->title }}" class="news-feed-thumb" />
+                    </a>
+                    <div class="min-w-0 flex-grow-1">
+                      <div class="d-flex align-items-center gap-2 mb-1">
+                        <a href="{{ route('blogs.index', ['category' => $post->category?->slug]) }}" class="news-kicker">
+                          {{ $post->category?->name ?? 'Tin tức' }}
                         </a>
-                        <span class="text-muted small"><i class="far fa-clock me-1"></i>{{ $post->reading_time }} min read</span>
+                        <span class="news-meta">• Đã duyệt {{ $post->lifetime_text }}</span>
                       </div>
-                      <h3 class="h5 fw-bold mb-2">
+                      <h2 class="h5 fw-bold mb-1 lh-sm">
                         <a href="{{ route('blogs.show', $post->slug) }}">{{ $post->title }}</a>
-                      </h3>
-                      <p class="text-muted small mb-3 flex-grow-1">{{ Str::limit($post->summary, 130) }}</p>
-                      <div class="d-flex justify-content-between align-items-center pt-2 border-top small text-muted">
-                        <a href="{{ route('blogs.author', $post->author?->username) }}">
-                          <i class="far fa-user me-1"></i>{{ $post->author?->name }}
+                      </h2>
+                      <p class="text-muted small mb-2 d-none d-sm-block">{{ Str::limit($post->summary, 155) }}</p>
+                      <div class="news-meta d-flex flex-wrap gap-3">
+                        <a href="{{ route('blogs.author', $post->author?->username) }}" class="fw-medium">
+                          {{ $post->author?->name }}
                         </a>
-                        <span><i class="far fa-calendar-alt me-1"></i>{{ ($post->published_at ?? $post->created_at)->format('d M Y') }}</span>
+                        <span><i class="far fa-calendar-alt me-1"></i>{{ ($post->published_at ?? $post->created_at)->format('d/m/Y') }}</span>
+                        <span><i class="far fa-eye me-1"></i>{{ number_format($post->views_count) }} lượt xem</span>
                       </div>
                     </div>
-                  </article>
-                </div>
+                  </div>
+                </article>
               @endforeach
             </div>
 
@@ -116,76 +120,10 @@
           @endif
         </div>
 
-        <!-- Sidebar -->
-        <div class="col-lg-4">
-          <div class="card border-0 shadow-sm mb-4">
-            <div class="card-body p-4">
-              <div class="section-heading">
-                <h4 class="h5 mb-0">Search Archive</h4>
-              </div>
-              <form action="{{ route('blogs.index') }}" method="GET">
-                <div class="input-group">
-                  <input type="text" name="search" value="{{ $search }}" class="form-control" placeholder="Keyword, title, topic..." />
-                  <button class="btn btn-primary" type="submit"><i class="fas fa-search"></i></button>
-                </div>
-              </form>
-            </div>
-          </div>
-
-          <div class="card border-0 shadow-sm mb-4">
-            <div class="card-body p-4">
-              <div class="section-heading">
-                <h4 class="h5 mb-0">Categories</h4>
-              </div>
-              <div class="list-group list-group-flush">
-                @foreach($categories as $cat)
-                  <a href="{{ route('blogs.index', ['category' => $cat->slug]) }}"
-                     class="list-group-item list-group-item-action d-flex justify-content-between align-items-center px-0 {{ $activeCategory?->id === $cat->id ? 'fw-bold text-primary' : '' }}">
-                    <span>{{ $cat->name }}</span>
-                    <span class="badge bg-primary rounded-pill">{{ $cat->posts_count }}</span>
-                  </a>
-                @endforeach
-              </div>
-            </div>
-          </div>
-
-          <div class="card border-0 shadow-sm mb-4">
-            <div class="card-body p-4">
-              <div class="section-heading">
-                <h4 class="h5 mb-0">Recent News</h4>
-              </div>
-              <div class="d-flex flex-column gap-3">
-                @foreach($recentPosts as $rp)
-                  <div class="d-flex gap-3 align-items-center">
-                    <img src="{{ $rp->image_url }}" alt="{{ $rp->title }}" class="horizontal-thumb" style="width: 76px; height: 60px;" />
-                    <div>
-                      <h6 class="small fw-bold mb-1">
-                        <a href="{{ route('blogs.show', $rp->slug) }}">{{ Str::limit($rp->title, 55) }}</a>
-                      </h6>
-                      <span class="text-muted" style="font-size: 11px;">{{ ($rp->published_at ?? $rp->created_at)->format('d M Y') }}</span>
-                    </div>
-                  </div>
-                @endforeach
-              </div>
-            </div>
-          </div>
-
-          <div class="card border-0 shadow-sm">
-            <div class="card-body p-4">
-              <div class="section-heading">
-                <h4 class="h5 mb-0">Tags</h4>
-              </div>
-              <div class="d-flex flex-wrap gap-2">
-                @foreach($tags as $t)
-                  <a href="{{ route('blogs.index', ['tag' => $t->slug]) }}"
-                     class="btn btn-sm {{ $activeTag?->id === $t->id ? 'btn-primary' : 'btn-outline-secondary' }}">
-                    #{{ $t->name }}
-                  </a>
-                @endforeach
-              </div>
-            </div>
-          </div>
-        </div>
+        @include('public.partials.sidebar', [
+          'searchHeading' => 'Tìm kiếm bài viết',
+          'showTags' => true,
+        ])
       </div>
     </div>
   </section>
