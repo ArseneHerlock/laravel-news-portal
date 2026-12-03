@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Run the migrations for all Zaira News & Magazine tables (matching Database/zaira_schema.sql).
+     * Run the migrations for all Huit News & Magazine tables (matching Database/huit_schema.sql).
      */
     public function up(): void
     {
