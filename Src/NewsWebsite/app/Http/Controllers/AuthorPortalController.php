@@ -4,13 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Enums\PostStatus;
 use App\Http\Requests\SavePostRequest;
-use App\Models\Bookmark;
 use App\Models\Category;
-use App\Models\Comment;
 use App\Models\Language;
 use App\Models\Media;
 use App\Models\Post;
 use App\Models\Tag;
+use App\Services\AuthorAnalyticsService;
 use App\Services\NotificationDispatchService;
 use App\Services\RankingService;
 use App\Support\HtmlSanitizer;
@@ -25,196 +24,40 @@ use Illuminate\View\View;
 
 class AuthorPortalController extends Controller
 {
-    public function dashboard(Request $request): View
+    public function dashboard(Request $request, AuthorAnalyticsService $analytics): View
     {
-        $user = $request->user();
-        $now = now();
-
-        $publishedPosts = Post::with('category:id,name')
-            ->withCount(['bookmarks', 'comments'])
-            ->where('user_id', $user->id)
-            ->where('status', PostStatus::PUBLISHED->value)
-            ->get([
-                'id', 'category_id', 'title', 'slug', 'image',
-                'views_count', 'hot_score', 'quality_score', 'published_at', 'created_at',
-            ]);
-
-        $authorPostIds = Post::where('user_id', $user->id)->pluck('id');
-        $allBookmarks = Bookmark::whereIn('post_id', $authorPostIds)->get(['id', 'post_id', 'created_at']);
-        $allComments = Comment::whereIn('post_id', $authorPostIds)->get(['id', 'post_id', 'created_at']);
-
-        $yearsSet = collect([$now->year]);
-        foreach ($publishedPosts as $post) {
-            $ref = $post->published_at ?? $post->created_at;
-            if ($ref) {
-                $yearsSet->push($ref->year);
-            }
-        }
-        foreach ($allBookmarks as $bm) {
-            if ($bm->created_at) {
-                $yearsSet->push($bm->created_at->year);
-            }
-        }
-        foreach ($allComments as $cm) {
-            if ($cm->created_at) {
-                $yearsSet->push($cm->created_at->year);
-            }
-        }
-        $availableYears = $yearsSet->unique()->sortDesc()->values()->all();
-        $selectedYear = (int) $request->input('year', $now->year);
-        if (! in_array($selectedYear, $availableYears, true)) {
-            $selectedYear =$now->year;
-        }
-
-        $monthlyPosts = array_fill(1, 12, 0);$monthlyViews = array_fill(1, 12, 0);
-        $monthlyLikes = array_fill(1, 12, 0);$monthlyComments = array_fill(1, 12, 0);
-
-        $yearlyMap = [];
-        foreach (array_reverse($availableYears) as $yr) {$yearlyMap[$yr] = ['year' =>$yr, 'posts' => 0, 'views' => 0, 'likes' => 0, 'comments' => 0];
-        }
-
-        $yearPublishedCount = 0;
-        $thisMonthPosts = 0;
-        $thisMonthViews = 0;
-        $thisMonthLikes = 0;
-        $thisMonthComments = 0;
-
-        foreach ($publishedPosts as $post) {$ref = $post->published_at ?? $post->created_at;
-            if (! $ref) {
-                continue;
-            }
-            $yr =$ref->year;
-            $mo =$ref->month;
-            $views = (int)$post->views_count;
-
-            if (isset($yearlyMap[$yr])) {$yearlyMap[$yr]['posts']++;$yearlyMap[$yr]['views'] +=$views;
-            }
-            if ($yr ===$selectedYear) {
-                $yearPublishedCount++;$monthlyPosts[$mo]++;$monthlyViews[$mo] +=$views;
-            }
-            if ($yr === $now->year &&$mo === $now->month) {$thisMonthPosts++;
-                $thisMonthViews +=$views;
-            }
-        }
-
-        foreach ($allBookmarks as$bm) {
-            if (! $bm->created_at) {
-                continue;
-            }
-            $yr =$bm->created_at->year;
-            $mo =$bm->created_at->month;
-            if (isset($yearlyMap[$yr])) {
-                $yearlyMap[$yr]['likes']++;
-            }
-            if ($yr ===$selectedYear) {
-                $monthlyLikes[$mo]++;
-            }
-            if ($yr === $now->year &&$mo === $now->month) {$thisMonthLikes++;
-            }
-        }
-
-        foreach ($allComments as$cm) {
-            if (! $cm->created_at) {
-                continue;
-            }
-            $yr =$cm->created_at->year;
-            $mo =$cm->created_at->month;
-            if (isset($yearlyMap[$yr])) {
-                $yearlyMap[$yr]['comments']++;
-            }
-            if ($yr ===$selectedYear) {
-                $monthlyComments[$mo]++;
-            }
-            if ($yr === $now->year &&$mo === $now->month) {$thisMonthComments++;
-            }
-        }
-
-        $totalPublished =$publishedPosts->count();
-        $totalViews = (int)$publishedPosts->sum('views_count');
-
-        $stats = [
-            'total_views' => $totalViews,
-            'avg_views' => $totalPublished > 0 ? (int) round($totalViews / $totalPublished) : 0,
-            'this_month_views' =>$thisMonthViews,
-            'total_likes' => $allBookmarks->count(),
-            'this_month_likes' => $thisMonthLikes,
-            'total_comments' => $allComments->count(),
-            'this_month_comments' => $thisMonthComments,
-            'total_published' => $totalPublished,
-            'year_published' => $yearPublishedCount,
-            'this_month_published' => $thisMonthPosts,
-        ];
-
-        $monthlyAnalytics = [
-            'labels' => ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'T10', 'T11', 'T12'],
-            'posts' => array_values($monthlyPosts),
-            'views' => array_values($monthlyViews),
-            'likes' => array_values($monthlyLikes),
-            'comments' => array_values($monthlyComments),
-        ];
-
-        $yearlyAnalytics = array_values($yearlyMap);
-
-        $categoryBreakdown =$publishedPosts
-            ->groupBy(fn ($p) =>$p->category?->name ?? 'Chưa phân loại')
-            ->map(fn ($group,$name) => [
-                'name' => $name,
-                'posts' => $group->count(),
-                'views' => (int) $group->sum('views_count'),
-            ])
-            ->sortByDesc('views')
-            ->values()
-            ->all();
-
-        $topPosts =$publishedPosts
-            ->sortByDesc('views_count')
-            ->take(5)
-            ->values();
-
-        $recentComments = Comment::with(['post:id,title,slug', 'user:id,name,avatar'])
-            ->whereIn('post_id', $authorPostIds)
-            ->latest()
-            ->take((int) config('huit.limits.author_recent_comments', 6))
-            ->get();
-
-        return view('portal.author.dashboard', compact(
-            'user',
-            'stats',
-            'selectedYear',
-            'availableYears',
-            'monthlyAnalytics',
-            'yearlyAnalytics',
-            'categoryBreakdown',
-            'topPosts',
-            'recentComments'
+        return view('portal.author.dashboard', $analytics->forAuthor(
+            $request->user(),
+            $request->input('year')
         ));
     }
 
     public function posts(Request $request): View
     {
-        $user =$request->user();
-        $statusFilter =$request->input('status', 'all');
-        $categoryFilter =$request->input('category_id');
-        $search = trim((string)$request->input('search', ''));
+        $user = $request->user();
+        $statusFilter = $request->input('status', 'all');
+        $categoryFilter = $request->input('category_id');
+        $search = trim((string) $request->input('search', ''));
 
         $query = Post::with(['category', 'language', 'tags'])
             ->where('user_id', $user->id);
 
         if (in_array($statusFilter, ['published', 'pending', 'draft', 'rejected'], true)) {
-            $query->where('status',$statusFilter);
+            $query->where('status', $statusFilter);
         }
 
         if ($categoryFilter) {
-            $query->where('category_id',$categoryFilter);
+            $query->where('category_id', $categoryFilter);
         }
 
         if ($search !== '') {
             $query->where('title', 'like', "%{$search}%");
         }
 
-        $posts = $query->latest()->paginate((int) config('huit.limits.portal_posts_per_page', 10))->withQueryString();$categories = Category::where('status', true)->orderBy('order')->get(['id', 'name']);
+        $posts = $query->latest()->paginate((int) config('huit.limits.portal_posts_per_page', 10))->withQueryString();
+        $categories = Category::where('status', true)->orderBy('order')->get(['id', 'name']);
 
-        $grouped = Post::where('user_id',$user->id)
+        $grouped = Post::where('user_id', $user->id)
             ->selectRaw('status, COUNT(*) as total')
             ->groupBy('status')
             ->pluck('total', 'status');
@@ -232,7 +75,7 @@ class AuthorPortalController extends Controller
 
     public function bulkPosts(Request $request): RedirectResponse
     {
-        $validated =$request->validate([
+        $validated = $request->validate([
             'action' => ['required', 'in:pending,draft,delete'],
             'ids' => ['required', 'array', 'min:1'],
             'ids.*' => ['integer'],
@@ -241,7 +84,7 @@ class AuthorPortalController extends Controller
             'ids.required' => 'Vui lòng chọn ít nhất một bài viết.',
         ]);
 
-        $posts = Post::where('user_id',$request->user()->id)
+        $posts = Post::where('user_id', $request->user()->id)
             ->whereIn('id', $validated['ids'])
             ->get();
 
@@ -250,14 +93,15 @@ class AuthorPortalController extends Controller
         }
 
         if ($validated['action'] === 'delete') {
-            foreach ($posts as$post) {
-                MediaStorage::delete($post->image);$post->delete();
+            foreach ($posts as $post) {
+                MediaStorage::delete($post->image);
+                $post->delete();
             }
 
             return back()->with('success', 'Đã xóa '.$posts->count().' bài viết.');
         }
 
-        $targetStatus =$validated['action'] === 'pending' ? PostStatus::PENDING->value : PostStatus::DRAFT->value;
+        $targetStatus = $validated['action'] === 'pending' ? PostStatus::PENDING->value : PostStatus::DRAFT->value;
         Post::where('user_id', $request->user()->id)
             ->whereIn('id', $posts->pluck('id'))
             ->update(['status' => $targetStatus]);
@@ -276,9 +120,9 @@ class AuthorPortalController extends Controller
     public function store(SavePostRequest $request): RedirectResponse
     {
         $post = $this->persistPost($request);
-        $user =$request->user();
+        $user = $request->user();
 
-        $message =$post->status === 'pending'
+        $message = $post->status === 'pending'
             ? 'Đã gửi bài viết vào hàng đợi chờ Quản trị viên duyệt.'
             : ($post->status === 'published' ? 'Đã xuất bản bài viết!' : 'Đã lưu bài viết dưới dạng Bản nháp.');
 
@@ -295,15 +139,15 @@ class AuthorPortalController extends Controller
         Gate::authorize('update', $post);
 
         return view('portal.author.create-post', array_merge(
-            ['post' => $post],$this->formSelectOptions()
+            ['post' => $post], $this->formSelectOptions()
         ));
     }
 
-    public function update(SavePostRequest $request, Post$post): RedirectResponse
+    public function update(SavePostRequest $request, Post $post): RedirectResponse
     {
         Gate::authorize('update', $post);
 
-        $updated =$this->persistPost($request,$post);
+        $updated = $this->persistPost($request, $post);
 
         return redirect()->route($request->user()->isAdmin() ? 'admin.posts' : 'author.posts')
             ->with('success', 'Đã cập nhật bài viết "'.$updated->title.'".');
@@ -313,7 +157,8 @@ class AuthorPortalController extends Controller
     {
         Gate::authorize('delete', $post);
 
-        MediaStorage::delete($post->image);$post->delete();
+        MediaStorage::delete($post->image);
+        $post->delete();
 
         return back()->with('success', 'Đã xóa bài viết.');
     }
@@ -329,7 +174,7 @@ class AuthorPortalController extends Controller
             'upload.max' => 'Kích thước ảnh tối đa là 4MB.',
         ]);
 
-        $file =$request->file('upload');
+        $file = $request->file('upload');
         $publicUrl = MediaStorage::upload($file, 'uploads/posts/content');
 
         Media::create([
@@ -343,32 +188,33 @@ class AuthorPortalController extends Controller
         ]);
 
         return response()->json([
-            'url' => str_starts_with($publicUrl, 'http') ? $publicUrl : '/' .$publicUrl,
+            'url' => str_starts_with($publicUrl, 'http') ? $publicUrl : '/'.$publicUrl,
         ]);
     }
 
     private function persistPost(SavePostRequest $request, ?Post $existing = null): Post
     {
-        $validated =$request->validated();
-        $user =$request->user();
+        $validated = $request->validated();
+        $user = $request->user();
 
-        $status =$validated['status'];
-        if (! $user->isAdmin() && $status === 'published') {$status = ($existing &&$existing->status === 'published') ? 'published' : 'pending';
+        $status = $validated['status'];
+        if (! $user->isAdmin() && $status === 'published') {
+            $status = ($existing && $existing->status === 'published') ? 'published' : 'pending';
         }
 
         $slug = SlugGenerator::unique(
             Post::class,
-            ($validated['slug'] ?? null) ?: $validated['title'],$existing?->id,
+            ($validated['slug'] ?? null) ?: $validated['title'], $existing?->id,
             'bai-viet'
         );
 
-        $imagePath =$existing?->image ?? config('huit.defaults.post_image', 'assets/img/newsroom.jpg');
+        $imagePath = $existing?->image ?? config('huit.defaults.post_image', 'assets/img/newsroom.jpg');
         if ($request->hasFile('featured_image')) {
-            $file =$request->file('featured_image');
+            $file = $request->file('featured_image');
             $newImagePath = MediaStorage::upload($file, 'uploads/posts');
 
             MediaStorage::delete($existing?->image);
-            $imagePath =$newImagePath;
+            $imagePath = $newImagePath;
 
             Media::create([
                 'user_id' => $user->id,
@@ -385,7 +231,7 @@ class AuthorPortalController extends Controller
         $cleanSummary = trim(html_entity_decode(strip_tags((string) ($validated['summary'] ?? '')), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
         $hasVideo = ! empty($validated['video_url']);
 
-        $approvedAt = ($status === 'published' &&$user->isAdmin())
+        $approvedAt = ($status === 'published' && $user->isAdmin())
             ? ($existing?->approved_at ?? now())
             : $existing?->approved_at;
 
@@ -395,8 +241,8 @@ class AuthorPortalController extends Controller
             'post_type' => $hasVideo ? 'video' : ($validated['post_type'] ?? 'article'),
             'title' => $validated['title'],
             'slug' => $slug,
-            'summary' => $cleanSummary !== '' ?$cleanSummary : Str::limit(trim(html_entity_decode(strip_tags($cleanContent), ENT_QUOTES | ENT_HTML5, 'UTF-8')), 180),
-            'content' =>$cleanContent,
+            'summary' => $cleanSummary !== '' ? $cleanSummary : Str::limit(trim(html_entity_decode(strip_tags($cleanContent), ENT_QUOTES | ENT_HTML5, 'UTF-8')), 180),
+            'content' => $cleanContent,
             'image' => $imagePath,
             'video_type' => $hasVideo ? 'embed' : 'none',
             'video_url' => $validated['video_url'] ?? null,
@@ -416,9 +262,9 @@ class AuthorPortalController extends Controller
 
         if ($existing) {
             $existing->update($payload);
-            $post =$existing;
+            $post = $existing;
         } else {
-            $payload['user_id'] =$user->id;
+            $payload['user_id'] = $user->id;
             $post = Post::create($payload);
         }
 
