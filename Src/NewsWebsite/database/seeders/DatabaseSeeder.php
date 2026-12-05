@@ -12,6 +12,7 @@ use App\Models\CustomPage;
 use App\Models\Language;
 use App\Models\Newsletter;
 use App\Models\Post;
+use App\Models\PostVote;
 use App\Models\Role;
 use App\Models\Setting;
 use App\Models\Tag;
@@ -589,10 +590,28 @@ class DatabaseSeeder extends Seeder
             );
 
             Bookmark::updateOrCreate(['user_id' => $reader->id, 'post_id' => $firstPost->id]);
+
+            foreach ([$reader, $author, $admin] as $voter) {
+                PostVote::updateOrCreate(
+                    ['user_id' => $voter->id, 'post_id' => $firstPost->id],
+                    ['vote' => PostVote::UPVOTE]
+                );
+            }
         }
 
         if ($secondPost) {
             Bookmark::updateOrCreate(['user_id' => $reader->id, 'post_id' => $secondPost->id]);
+
+            foreach ([$reader, $admin] as $voter) {
+                PostVote::updateOrCreate(
+                    ['user_id' => $voter->id, 'post_id' => $secondPost->id],
+                    ['vote' => PostVote::UPVOTE]
+                );
+            }
+            PostVote::updateOrCreate(
+                ['user_id' => $author->id, 'post_id' => $secondPost->id],
+                ['vote' => PostVote::DOWNVOTE]
+            );
         }
 
         // 8. Bản tin, Liên hệ, Trang tĩnh, Banner & Cấu hình hệ thống
@@ -660,7 +679,7 @@ class DatabaseSeeder extends Seeder
             'footer_description' => 'Huit là nền tảng xuất bản báo điện tử đa vai trò xây dựng bằng Laravel, TiDB Cloud và Bootstrap 5.',
             'footer_copyright' => 'Huit News — Báo Điện Tử Đa Vai Trò (Giấy phép MIT).',
             'newsletter_kicker' => 'Điểm tin sáng',
-            'newsletter_title' => 'Rương bản tin Huit hằng ngày',
+            'newsletter_title' => 'Bản tin Huit hằng ngày',
             'newsletter_desc' => 'Nhận các bài phân tích công nghệ và tin tức nổi bật qua email.',
             'about_image' => 'assets/img/newsroom.jpg',
             'contact_image' => 'assets/img/contact-desk.jpg',

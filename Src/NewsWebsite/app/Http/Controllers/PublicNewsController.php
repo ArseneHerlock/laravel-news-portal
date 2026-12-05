@@ -12,6 +12,7 @@ use App\Models\ContactMessage;
 use App\Models\CustomPage;
 use App\Models\Newsletter;
 use App\Models\Post;
+use App\Models\PostVote;
 use App\Models\Subscription;
 use App\Models\Tag;
 use App\Models\User;
@@ -108,7 +109,9 @@ class PublicNewsController extends Controller
     public function blogs(Request $request): View
     {
         $this->syncLifetimesOncePerMinute();
-        $query = Post::with(['category', 'author', 'tags'])->published();
+        $query = Post::with(['category', 'author', 'tags'])
+            ->withCount(['upvotes', 'downvotes'])
+            ->published();
 
         $activeCategory = null;
         if ($request->filled('category')) {
@@ -176,7 +179,6 @@ class PublicNewsController extends Controller
             if (! in_array($post->id, $viewedPosts, true)) {
                 $post->increment('views_count');
                 $post->refresh();
-                app(RankingService::class)->refreshPostScores($post);
                 $request->session()->put('viewed_posts', array_slice(array_merge($viewedPosts, [$post->id]), -100));
             }
         }
@@ -195,11 +197,16 @@ class PublicNewsController extends Controller
         $isBookmarked = $request->user()
             ? Bookmark::where('user_id', $request->user()->id)->where('post_id', $post->id)->exists()
             : false;
+        $upvotesCount = $post->upvotes()->count();
+        $downvotesCount = $post->downvotes()->count();
+        $userVote = $request->user()
+            ? PostVote::where('user_id', $request->user()->id)->where('post_id', $post->id)->value('vote')
+            : null;
         $isFollowingAuthor = $post->author ? $this->isFollowing($request, User::class, $post->author->id) : false;
         $isFollowingCategory = $post->category ? $this->isFollowing($request, Category::class, $post->category->id) : false;
 
         return view('public.blog-details', array_merge(
-            compact('post', 'previousPost', 'nextPost', 'relatedPosts', 'isBookmarked', 'isFollowingAuthor', 'isFollowingCategory'),
+            compact('post', 'previousPost', 'nextPost', 'relatedPosts', 'isBookmarked', 'upvotesCount', 'downvotesCount', 'userVote', 'isFollowingAuthor', 'isFollowingCategory'),
             $this->sidebarData($post->id)
         ));
     }
@@ -318,10 +325,6 @@ class PublicNewsController extends Controller
             'status' => $status,
         ]);
 
-        if ($status === 'approved') {
-            app(RankingService::class)->refreshPostScores($post);
-        }
-
         return back()->with('success', $status === 'approved'
             ? 'Bình luận của bạn đã được đăng!'
             : 'Bình luận của bạn đã được gửi và đang chờ kiểm duyệt.');
@@ -334,7 +337,6 @@ class PublicNewsController extends Controller
 
         if ($existing) {
             $existing->delete();
-            app(RankingService::class)->refreshPostScores($post);
 
             return back()->with('success', 'Đã bỏ bài viết khỏi danh sách đọc sau.');
         }
@@ -343,9 +345,40 @@ class PublicNewsController extends Controller
             'user_id' => $user->id,
             'post_id' => $post->id,
         ]);
-        app(RankingService::class)->refreshPostScores($post);
 
         return back()->with('success', 'Đã lưu bài viết vào danh sách đọc!');
+    }
+
+    public function toggleVote(Request $request, Post $post): RedirectResponse
+    {
+        abort_unless($post->status === PostStatus::PUBLISHED->value, 404);
+
+        $validated = $request->validate([
+            'vote' => ['required', 'integer', 'in:1,-1'],
+        ]);
+
+        $user = $request->user();
+        abort_if($user->status === 'banned', 403);
+
+        $voteValue = (int) $validated['vote'];
+        $existing = PostVote::where('user_id', $user->id)->where('post_id', $post->id)->first();
+
+        if ($existing && $existing->vote === $voteValue) {
+            $existing->delete();
+            app(RankingService::class)->refreshPostScores($post);
+
+            return back()->with('success', 'Đã hủy bình chọn bài viết.');
+        }
+
+        PostVote::updateOrCreate(
+            ['user_id' => $user->id, 'post_id' => $post->id],
+            ['vote' => $voteValue]
+        );
+        app(RankingService::class)->refreshPostScores($post);
+
+        return back()->with('success', $voteValue === PostVote::UPVOTE
+            ? 'Đã Upvote bài viết!'
+            : 'Đã Downvote bài viết.');
     }
 
     public function privacyPolicy(): View

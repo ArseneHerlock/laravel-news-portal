@@ -79,6 +79,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/blog/{post}/bookmark', [PublicNewsController::class, 'toggleBookmark'])
         ->middleware('throttle:30,1')
         ->name('blogs.bookmark.toggle');
+    Route::post('/blog/{post}/vote', [PublicNewsController::class, 'toggleVote'])
+        ->middleware('throttle:30,1')
+        ->name('blogs.vote.toggle');
 
     Route::prefix('user')->name('user.')->group(function () {
         Route::get('/dashboard', [UserPortalController::class, 'dashboard'])->name('dashboard');

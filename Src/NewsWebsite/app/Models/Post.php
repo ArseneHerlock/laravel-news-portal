@@ -97,6 +97,21 @@ class Post extends Model
         return $this->hasMany(Bookmark::class);
     }
 
+    public function votes(): HasMany
+    {
+        return $this->hasMany(PostVote::class);
+    }
+
+    public function upvotes(): HasMany
+    {
+        return $this->hasMany(PostVote::class)->where('vote', PostVote::UPVOTE);
+    }
+
+    public function downvotes(): HasMany
+    {
+        return $this->hasMany(PostVote::class)->where('vote', PostVote::DOWNVOTE);
+    }
+
     public function scopePublished(Builder $query): Builder
     {
         return $query->where('status', 'published');
@@ -151,5 +166,21 @@ class Post extends Model
         }
 
         return asset($this->image);
+    }
+
+    /**
+     * Estimate article reading duration in minutes from plain-text word count.
+     */
+    public function getReadingTimeAttribute(): int
+    {
+        $plain = trim(html_entity_decode(strip_tags((string) $this->content), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+        if ($plain === '') {
+            return 1;
+        }
+
+        $words = count(preg_split('/\s+/u', $plain, -1, PREG_SPLIT_NO_EMPTY) ?: []);
+        $wpm = max(1, (int) config('huit.reading_wpm', 200));
+
+        return max(1, (int) ceil($words / $wpm));
     }
 }

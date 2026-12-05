@@ -59,6 +59,11 @@ class User extends Authenticatable
         return $this->hasMany(Bookmark::class);
     }
 
+    public function postVotes(): HasMany
+    {
+        return $this->hasMany(PostVote::class);
+    }
+
     public function tickets(): HasMany
     {
         return $this->hasMany(Ticket::class);
