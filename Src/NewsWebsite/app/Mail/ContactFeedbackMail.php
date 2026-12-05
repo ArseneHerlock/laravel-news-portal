@@ -19,7 +19,7 @@ class ContactFeedbackMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: '[Góp ý Tòa soạn] ' . ($this->contactMessage->subject ?: 'Tin nhắn mới từ độc giả'),
+            subject: '[Góp ý Tòa soạn] '.($this->contactMessage->subject ?: 'Tin nhắn mới từ độc giả'),
             replyTo: [new Address($this->contactMessage->email, $this->contactMessage->name)],
         );
     }

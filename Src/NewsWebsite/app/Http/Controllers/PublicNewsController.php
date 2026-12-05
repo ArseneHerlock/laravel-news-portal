@@ -17,6 +17,7 @@ use App\Models\Tag;
 use App\Models\User;
 use App\Services\NotificationDispatchService;
 use App\Services\RankingService;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -364,7 +365,7 @@ class PublicNewsController extends Controller
     }
 
     /**
-     * @return array{categories: \Illuminate\Database\Eloquent\Collection, recentPosts: \Illuminate\Database\Eloquent\Collection}
+     * @return array{categories: Collection, recentPosts: Collection}
      */
     private function sidebarData(?int $excludePostId = null): array
     {

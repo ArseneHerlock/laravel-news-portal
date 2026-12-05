@@ -16,6 +16,7 @@ use App\Models\Role;
 use App\Models\Setting;
 use App\Models\Tag;
 use App\Models\User;
+use App\Services\RankingService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
@@ -669,6 +670,6 @@ class DatabaseSeeder extends Seeder
             Setting::updateOrCreate(['key' => $key], ['value' => $val]);
         }
 
-        app(\App\Services\RankingService::class)->refreshAllScores();
+        app(RankingService::class)->refreshAllScores();
     }
 }

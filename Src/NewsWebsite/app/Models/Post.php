@@ -113,13 +113,13 @@ class Post extends Model
 
         $minutes = max(0, (int) $this->lifetime_minutes);
         if ($minutes < 60) {
-            return $minutes . ' phút';
+            return $minutes.' phút';
         }
         if ($minutes < 1440) {
-            return (int) floor($minutes / 60) . ' giờ';
+            return (int) floor($minutes / 60).' giờ';
         }
 
-        return (int) floor($minutes / 1440) . ' ngày';
+        return (int) floor($minutes / 1440).' ngày';
     }
 
     /**

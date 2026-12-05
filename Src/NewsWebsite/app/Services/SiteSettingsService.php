@@ -41,7 +41,7 @@ class SiteSettingsService
     /**
      * Persist settings key/value pairs and invalidate cache.
      *
-     * @param array<string, string|null> $pairs
+     * @param  array<string, string|null>  $pairs
      */
     public function updateMany(array $pairs): void
     {

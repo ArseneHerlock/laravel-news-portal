@@ -21,7 +21,7 @@ class ResetPasswordMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Đặt lại mật khẩu tài khoản — ' . config('app.name')
+            subject: 'Đặt lại mật khẩu tài khoản — '.config('app.name')
         );
     }
 

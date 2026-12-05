@@ -23,7 +23,7 @@ class NewArticlePublishedMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: '[Huit News] Bài báo mới: ' . $this->post->title,
+            subject: '[Huit News] Bài báo mới: '.$this->post->title,
         );
     }
 

@@ -12,16 +12,16 @@ class MediaStorage
     {
         $configured = (string) config('filesystems.default', 'public');
 
-        return $configured === 'local' ? 'public' :$configured;
+        return $configured === 'local' ? 'public' : $configured;
     }
 
-    public static function upload(UploadedFile $file, string$directory): string
+    public static function upload(UploadedFile $file, string $directory): string
     {
         $disk = self::diskName();
-        $storedPath =$file->store($directory,$disk);
+        $storedPath = $file->store($directory, $disk);
 
         if ($disk === 'public') {
-            return 'storage/' . $storedPath;
+            return 'storage/'.$storedPath;
         }
 
         return Storage::disk($disk)->url($storedPath);
@@ -40,7 +40,8 @@ class MediaStorage
         }
 
         $baseUrl = rtrim((string) config('filesystems.disks.s3.url', ''), '/');
-        if ($baseUrl !== '' && str_starts_with($path, $baseUrl . '/')) {$relativePath = Str::after($path,$baseUrl . '/');
+        if ($baseUrl !== '' && str_starts_with($path, $baseUrl.'/')) {
+            $relativePath = Str::after($path, $baseUrl.'/');
             Storage::disk('s3')->delete($relativePath);
         }
     }
