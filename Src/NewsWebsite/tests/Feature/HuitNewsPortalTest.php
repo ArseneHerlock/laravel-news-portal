@@ -11,6 +11,7 @@ use App\Models\Comment;
 use App\Models\ContactMessage;
 use App\Models\Newsletter;
 use App\Models\Post;
+use App\Models\PostVote;
 use App\Models\Subscription;
 use App\Models\Tag;
 use App\Models\Ticket;
@@ -402,7 +403,7 @@ class HuitNewsPortalTest extends TestCase
         $reader = User::where('email', 'user@gmail.com')->firstOrFail();
 
         // 1. Saved Articles, Profile, Change Password, Comments, Tickets render cleanly
-        $this->actingAs($author)->get(route('author.saved'))->assertStatus(200)->assertSee('Rương bài đã lưu');
+        $this->actingAs($author)->get(route('author.saved'))->assertStatus(200)->assertSee('Bài viết đã lưu');
         $this->actingAs($author)->get(route('author.profile'))->assertStatus(200)->assertSee('Liên kết Mạng xã hội');
         $this->actingAs($author)->get(route('author.password'))->assertStatus(200)->assertSee('Cập nhật mật khẩu');
         $this->actingAs($author)->get(route('author.comments'))->assertStatus(200)->assertSee('Bình luận trên bài viết của tôi');
@@ -642,44 +643,87 @@ class HuitNewsPortalTest extends TestCase
         $ranking = app(RankingService::class);
         $baseTime = now()->subHours(25);
 
-        // 1. Reddit Hot: newer post (25h later) with 10 points ties/beats older post unless older post has ~10x points
+        // 1. Reddit Hot (original s = u - d): newer post (25h later) with 20 net votes beats older post with 100 net votes, zero votes = 0, negative net votes < 0
         $oldScore100 = $ranking->redditHotScore(100, $baseTime);
         $newScore20 = $ranking->redditHotScore(20, $baseTime->copy()->addHours(25));
         $this->assertGreaterThan($oldScore100, $newScore20);
+        $this->assertSame(0.0, $ranking->redditHotScore(0, $baseTime));
+        $this->assertLessThan(0.0, $ranking->redditHotScore(-5, $baseTime));
 
-        // 2. Wilson Score: 1/1 (100% tiny sample) must rank LOWER than 90/100 (90% high-volume sample)
+        // 2. Wilson Score (original u out of u + d): 1/1 (100% tiny sample) must rank LOWER than 90/100 (90% high-volume sample)
         $smallSample = $ranking->wilsonScore(1, 1);
         $provenSample = $ranking->wilsonScore(90, 100);
         $this->assertGreaterThan($smallSample, $provenSample);
+        $this->assertSame(0.0, $ranking->wilsonScore(0, 5));
+        $this->assertSame(0.0, $ranking->wilsonScore(0, 0));
 
-        // 3. Real-time score recalculation on post view, bookmark, and public sort routes
-        $post = Post::published()->firstOrFail();
-        $initialHot = $post->hot_score;
-        $initialWilson = $post->quality_score;
-        $this->assertGreaterThan(0, $initialHot);
+        // 3. Real-time Upvote / Downvote toggling and score recalculation from post_votes
+        $post = Post::published()->whereDoesntHave('votes')->firstOrFail();
+        $this->assertSame(0.0, (float) $post->hot_score);
+        $this->assertSame(0.0, (float) $post->quality_score);
+
+        // Guest cannot vote -> redirected to login
+        $this->post(route('blogs.vote.toggle', $post), ['vote' => PostVote::UPVOTE])
+            ->assertRedirect(route('login'));
 
         $reader = User::where('email', 'user@gmail.com')->firstOrFail();
-        $this->actingAs($reader)->post(route('blogs.bookmark.toggle', $post))->assertRedirect();
-        $this->actingAs($reader)->post(route('blogs.comments.store', $post), [
-            'comment' => 'Phân tích thuật toán xếp hạng rất hay và hữu ích.',
+
+        // Upvote increases u, hot_score, and quality_score
+        $this->actingAs($reader)->post(route('blogs.vote.toggle', $post), [
+            'vote' => PostVote::UPVOTE,
         ])->assertRedirect();
 
         $post->refresh();
-        $this->assertGreaterThan($initialHot, $post->hot_score);
-        $this->assertGreaterThan($initialWilson, $post->quality_score);
+        $upvotedHot = $post->hot_score;
+        $upvotedWilson = $post->quality_score;
+        $this->assertSame(1, $post->upvotes()->count());
+        $this->assertSame(0, $post->downvotes()->count());
+        $this->assertGreaterThan(0, $upvotedHot);
+        $this->assertGreaterThan(0, $upvotedWilson);
+
+        // Switching to Downvote replaces Upvote -> net s becomes -1 (hot_score < 0, quality_score = 0)
+        $this->actingAs($reader)->post(route('blogs.vote.toggle', $post), [
+            'vote' => PostVote::DOWNVOTE,
+        ])->assertRedirect();
+
+        $post->refresh();
+        $this->assertSame(0, $post->upvotes()->count());
+        $this->assertSame(1, $post->downvotes()->count());
+        $this->assertLessThan(0, $post->hot_score);
+        $this->assertSame(0.0, (float) $post->quality_score);
+
+        // Clicking Downvote again toggles off the vote cleanly
+        $this->actingAs($reader)->post(route('blogs.vote.toggle', $post), [
+            'vote' => PostVote::DOWNVOTE,
+        ])->assertRedirect();
+
+        $post->refresh();
+        $this->assertSame(0, $post->votes()->count());
+        $this->assertSame(0.0, (float) $post->hot_score);
+        $this->assertSame(0.0, (float) $post->quality_score);
+
+        // Re-apply an upvote and verify blog-details renders real vote buttons & counts
+        $this->actingAs($reader)->post(route('blogs.vote.toggle', $post), [
+            'vote' => PostVote::UPVOTE,
+        ])->assertRedirect();
+        $this->actingAs($reader)->get(route('blogs.show', $post->slug))
+            ->assertStatus(200)
+            ->assertSee('Upvote (1)')
+            ->assertSee('Downvote (0)');
 
         // 4. Homepage personalized/Wilson section & /blogs algorithmic sorts return 200
         $this->actingAs($reader)->get(route('home'))
             ->assertStatus(200)
-            ->assertSee('Đề xuất dành cho bạn');
+            ->assertSee('Đề xuất dành cho bạn')
+            ->assertDontSee('• phút');
 
         $this->get(route('blogs.index', ['sort' => 'hot']))
             ->assertStatus(200)
-            ->assertSee('Thịnh hành (Reddit Hot)');
+            ->assertSee('Thịnh hành');
 
         $this->get(route('blogs.index', ['sort' => 'best']))
             ->assertStatus(200)
-            ->assertSee('Chất lượng nhất (Wilson)');
+            ->assertSee('Chất lượng nhất');
 
         // 5. Persisted approved_at & lifetime_minutes in database from Admin approval
         $author = User::where('email', 'author@gmail.com')->firstOrFail();
