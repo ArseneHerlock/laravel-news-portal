@@ -2,19 +2,34 @@
 
 namespace Tests\Feature;
 
+use App\Mail\ContactFeedbackMail;
+use App\Mail\NewArticlePublishedMail;
+use App\Mail\ResetPasswordMail;
 use App\Models\Bookmark;
 use App\Models\Category;
 use App\Models\Comment;
 use App\Models\ContactMessage;
 use App\Models\Newsletter;
 use App\Models\Post;
+use App\Models\Subscription;
 use App\Models\Tag;
 use App\Models\Ticket;
 use App\Models\User;
+use App\Services\RankingService;
+use App\Support\MediaStorage;
 use Database\Seeders\DatabaseSeeder;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
+use Laravel\Socialite\Contracts\Provider;
+use Laravel\Socialite\Facades\Socialite;
+use Mockery;
+use Mockery\MockInterface;
 use Tests\TestCase;
 
 class HuitNewsPortalTest extends TestCase
@@ -44,6 +59,7 @@ class HuitNewsPortalTest extends TestCase
         // Separate site links (Tất cả tin, Tòa soạn, Liên hệ) from category hotbar & verify populated categories
         $homeHtml = $home->getContent();
         $this->assertMatchesRegularExpression('/<nav class="news-cat-bar".*?<\/nav>/s', $homeHtml);
+        $catNavMatch = [];
         preg_match('/<nav class="news-cat-bar".*?<\/nav>/s', $homeHtml, $catNavMatch);
         $this->assertStringNotContainsString('Tất cả tin', $catNavMatch[0]);
         $this->assertStringNotContainsString('Tòa soạn', $catNavMatch[0]);
@@ -159,7 +175,7 @@ class HuitNewsPortalTest extends TestCase
         $this->assertTrue($post->tags->contains($tag->id));
 
         // Unpublished pending post is hidden from public guest readers (404)
-        auth()->logout();
+        Auth::logout();
         $this->get(route('blogs.show', $post->slug))->assertStatus(404);
 
         // 2. Admin rejects the post with an Editorial Review Note
@@ -180,7 +196,7 @@ class HuitNewsPortalTest extends TestCase
         $this->assertNotNull($post->fresh()->published_at);
 
         // Now public guest readers can read the published article
-        auth()->logout();
+        Auth::logout();
         $this->get(route('blogs.show', $post->slug))->assertStatus(200)->assertSee('Open Source Security Best Practices 2026');
     }
 
@@ -245,7 +261,7 @@ class HuitNewsPortalTest extends TestCase
         $this->assertEquals('banned', $reader->fresh()->status);
 
         // Banned user cannot log in even with valid password
-        auth()->logout();
+        Auth::logout();
         $this->post(route('login.submit'), [
             'email' => $reader->email,
             'password' => 'password',
@@ -506,7 +522,7 @@ class HuitNewsPortalTest extends TestCase
 
         $publishedOwn = Post::where('user_id', $author->id)->published()->firstOrFail();
         $this->actingAs($author)->put(route('author.posts.update', $publishedOwn), [
-            'title' => $publishedOwn->title . ' (Đã sửa)',
+            'title' => $publishedOwn->title.' (Đã sửa)',
             'language_id' => $publishedOwn->language_id,
             'category_id' => $publishedOwn->category_id,
             'content' => $publishedOwn->content,
@@ -530,7 +546,7 @@ class HuitNewsPortalTest extends TestCase
             'password_confirmation' => 'newpass123',
         ])->assertRedirect();
 
-        auth()->logout();
+        Auth::logout();
         $this->post(route('login.submit'), [
             'email' => $author->email,
             'password' => 'newpass123',
@@ -570,7 +586,8 @@ class HuitNewsPortalTest extends TestCase
 
     public function test_ckeditor_inline_image_upload_and_figure_sanitization(): void
     {
-        Storage::fake('public');
+        /** @var FilesystemAdapter $publicDisk */
+        $publicDisk = Storage::fake('public');
 
         $reader = User::where('email', 'user@gmail.com')->firstOrFail();
         $author = User::where('email', 'author@gmail.com')->firstOrFail();
@@ -594,14 +611,14 @@ class HuitNewsPortalTest extends TestCase
 
         $uploadedUrl = $response->json('url');
         $this->assertStringStartsWith('/storage/uploads/posts/content/', $uploadedUrl);
-        Storage::disk('public')->assertExists(ltrim(str_replace('/storage/', '', $uploadedUrl), '/'));
+        $publicDisk->assertExists(ltrim(str_replace('/storage/', '', $uploadedUrl), '/'));
         $this->assertDatabaseHas('media', [
             'user_id' => $author->id,
             'file_name' => 'inline-photo.png',
         ]);
 
         // Sanitizer keeps <figure> + <figcaption> from CKEditor while stripping <script>
-        $htmlContent = '<h2>Mở đầu</h2><figure class="image"><img src="' . $uploadedUrl . '" alt="Minh họa"><figcaption>Ảnh minh họa bài báo</figcaption></figure><script>alert("xss")</script>';
+        $htmlContent = '<h2>Mở đầu</h2><figure class="image"><img src="'.$uploadedUrl.'" alt="Minh họa"><figcaption>Ảnh minh họa bài báo</figcaption></figure><script>alert("xss")</script>';
         $this->actingAs($admin)->post(route('author.posts.store'), [
             'title' => 'CKEditor 5 Inline Figure Test',
             'language_id' => 1,
@@ -622,7 +639,7 @@ class HuitNewsPortalTest extends TestCase
 
     public function test_reddit_hot_and_wilson_score_ranking_algorithms(): void
     {
-        $ranking = app(\App\Services\RankingService::class);
+        $ranking = app(RankingService::class);
         $baseTime = now()->subHours(25);
 
         // 1. Reddit Hot: newer post (25h later) with 10 points ties/beats older post unless older post has ~10x points
@@ -699,7 +716,7 @@ class HuitNewsPortalTest extends TestCase
 
     public function test_google_oauth_social_accounts_contact_email_and_follow_notifications(): void
     {
-        \Illuminate\Support\Facades\Mail::fake();
+        Mail::fake();
 
         // 1. Friendly guard when Google OAuth keys are not yet configured
         config(['services.google.client_id' => null, 'services.google.client_secret' => null]);
@@ -708,20 +725,43 @@ class HuitNewsPortalTest extends TestCase
             ->assertSessionHas('error');
 
         // 2. First-time Google OAuth login creates passwordless User + SocialAccount row
-        $googleUser = new class {
+        $googleUser = new class
+        {
             public string $token = 'fake-access-token';
+
             public ?string $refreshToken = null;
-            public function getId(): string { return 'google-sub-999'; }
-            public function getEmail(): string { return 'oauth.reader@gmail.com'; }
-            public function getName(): string { return 'Google Reader'; }
-            public function getNickname(): ?string { return null; }
-            public function getAvatar(): ?string { return 'https://lh3.googleusercontent.com/a/demo-avatar'; }
+
+            public function getId(): string
+            {
+                return 'google-sub-999';
+            }
+
+            public function getEmail(): string
+            {
+                return 'oauth.reader@gmail.com';
+            }
+
+            public function getName(): string
+            {
+                return 'Google Reader';
+            }
+
+            public function getNickname(): ?string
+            {
+                return null;
+            }
+
+            public function getAvatar(): ?string
+            {
+                return 'https://lh3.googleusercontent.com/a/demo-avatar';
+            }
         };
 
-        $providerMock = \Mockery::mock(\Laravel\Socialite\Contracts\Provider::class);
+        /** @var MockInterface&Provider $providerMock */
+        $providerMock = Mockery::mock(Provider::class);
         $providerMock->shouldReceive('redirectUrl')->andReturnSelf();
         $providerMock->shouldReceive('user')->andReturn($googleUser);
-        \Laravel\Socialite\Facades\Socialite::shouldReceive('driver')->with('google')->andReturn($providerMock);
+        Socialite::shouldReceive('driver')->with('google')->andReturn($providerMock);
 
         $this->get(route('social.callback', 'google'))->assertRedirect(route('user.dashboard'));
         $this->assertAuthenticated();
@@ -747,7 +787,7 @@ class HuitNewsPortalTest extends TestCase
             'email' => 'oauth.reader@gmail.com',
             'subject' => 'Góp ý từ độc giả Google',
         ]);
-        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\ContactFeedbackMail::class, function ($mail) {
+        Mail::assertSent(ContactFeedbackMail::class, function ($mail) {
             return $mail->hasReplyTo('oauth.reader@gmail.com');
         });
 
@@ -771,7 +811,7 @@ class HuitNewsPortalTest extends TestCase
             'content' => '<p>Important breaking news story.</p>',
             'status' => 'pending',
         ])->assertRedirect();
-        \Illuminate\Support\Facades\Mail::assertNotSent(\App\Mail\NewArticlePublishedMail::class);
+        Mail::assertNotSent(NewArticlePublishedMail::class);
 
         // Admin approves & publishes -> 1 deduplicated email sent and notified_at recorded
         $story = Post::where('title', 'New Alert Story 2026')->firstOrFail();
@@ -779,12 +819,144 @@ class HuitNewsPortalTest extends TestCase
             'status' => 'published',
         ])->assertRedirect();
 
-        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\NewArticlePublishedMail::class, 1);
+        Mail::assertSent(NewArticlePublishedMail::class, 1);
         $this->assertNotNull($story->fresh()->notified_at);
 
         // Unsubscribe token disables subscription cleanly
-        $sub = \App\Models\Subscription::where('email', 'oauth.reader@gmail.com')->firstOrFail();
+        $sub = Subscription::where('email', 'oauth.reader@gmail.com')->firstOrFail();
         $this->get(route('subscriptions.unsubscribe', $sub->unsubscribe_token))->assertRedirect(route('home'));
         $this->assertFalse($sub->fresh()->is_active);
+    }
+
+    public function test_forgot_and_reset_password_end_to_end_workflow(): void
+    {
+        Mail::fake();
+
+        $this->get(route('password.request'))->assertStatus(200)->assertSee('Quên mật khẩu');
+
+        // Unknown email fails cleanly
+        $this->post(route('password.email'), ['email' => 'missing@example.com'])
+            ->assertSessionHasErrors('email');
+        Mail::assertNothingSent();
+
+        // Active user receives reset token email
+        $reader = User::where('email', 'user@gmail.com')->firstOrFail();
+        $this->post(route('password.email'), ['email' => $reader->email])
+            ->assertRedirect()
+            ->assertSessionHas('status');
+
+        $capturedUrl = '';
+        Mail::assertSent(ResetPasswordMail::class, function (ResetPasswordMail $mail) use (&$capturedUrl, $reader) {
+            $capturedUrl = $mail->resetUrl;
+
+            return $mail->hasTo($reader->email);
+        });
+
+        $this->assertNotEmpty($capturedUrl);
+        parse_str((string) parse_url($capturedUrl, PHP_URL_QUERY), $query);
+        $pathSegments = explode('/', trim((string) parse_url($capturedUrl, PHP_URL_PATH), '/'));
+        $token = end($pathSegments);
+
+        $this->get(route('password.reset', ['token' => $token, 'email' => $query['email'] ?? '']))
+            ->assertStatus(200)
+            ->assertSee('Đặt lại mật khẩu mới');
+
+        // Wrong token rejected
+        $this->post(route('password.update'), [
+            'token' => 'wrong-token-value',
+            'email' => $reader->email,
+            'password' => 'newpass123',
+            'password_confirmation' => 'newpass123',
+        ])->assertSessionHasErrors('email');
+
+        // Expired token (> 60 minutes) rejected and purged
+        DB::table('password_reset_tokens')
+            ->where('email', $reader->email)
+            ->update(['created_at' => now()->subMinutes(65)]);
+
+        $this->post(route('password.update'), [
+            'token' => $token,
+            'email' => $reader->email,
+            'password' => 'newpass123',
+            'password_confirmation' => 'newpass123',
+        ])->assertSessionHasErrors('email');
+
+        $this->assertDatabaseMissing('password_reset_tokens', ['email' => $reader->email]);
+
+        // Re-request fresh token and reset password cleanly
+        $this->post(route('password.email'), ['email' => $reader->email])->assertSessionHas('status');
+        $freshUrl = '';
+        Mail::assertSent(ResetPasswordMail::class, 2);
+        $sent = Mail::sent(ResetPasswordMail::class)->last();
+        $freshUrl = $sent->resetUrl;
+        $freshSegments = explode('/', trim((string) parse_url($freshUrl, PHP_URL_PATH), '/'));
+        $freshToken = end($freshSegments);
+
+        $this->post(route('password.update'), [
+            'token' => $freshToken,
+            'email' => $reader->email,
+            'password' => 'SecretNew99',
+            'password_confirmation' => 'SecretNew99',
+        ])->assertRedirect(route('login'))->assertSessionHas('success');
+
+        $this->assertDatabaseMissing('password_reset_tokens', ['email' => $reader->email]);
+        $this->assertTrue(Hash::check('SecretNew99', $reader->fresh()->password));
+    }
+
+    public function test_s3_media_storage_demo_toggle_and_refactored_portals(): void
+    {
+        // 1. HUIT_DEMO_ENABLED=false hides demo bar & locks /demo-switch even in local/testing
+        config(['huit.demo.enabled' => false]);
+        $this->get(route('home'))->assertStatus(200)->assertDontSee('huit-demo-bar');
+        $this->get(route('login'))->assertStatus(200)->assertDontSee('data-demo-email');
+        $this->get(route('demo.switch', 'admin'))->assertStatus(404);
+        config(['huit.demo.enabled' => true]);
+
+        // 2. S3 mode upload & deletion via MediaStorage
+        /** @var FilesystemAdapter $s3Disk */
+        $s3Disk = Storage::fake('s3', ['url' => 'https://cdn.example.test/news-media']);
+        config([
+            'filesystems.default' => 's3',
+            'filesystems.disks.s3.url' => 'https://cdn.example.test/news-media',
+        ]);
+
+        $author = User::where('email', 'author@gmail.com')->firstOrFail();
+        $admin = User::where('email', 'admin@gmail.com')->firstOrFail();
+        $reader = User::where('email', 'user@gmail.com')->firstOrFail();
+
+        $tinyPng = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==');
+        $fakeImg = UploadedFile::fake()->createWithContent('cloud-photo.png', $tinyPng);
+
+        $res = $this->actingAs($author)->postJson(route('author.media.upload'), ['upload' => $fakeImg]);
+        $res->assertStatus(200);
+        $url = $res->json('url');
+        $this->assertStringStartsWith('https://cdn.example.test/news-media/uploads/posts/content/', $url);
+
+        $relative = str_replace('https://cdn.example.test/news-media/', '', $url);
+        $s3Disk->assertExists($relative);
+        MediaStorage::delete($url);
+        $s3Disk->assertMissing($relative);
+
+        // 3. Refactored views & partials render cleanly across all portals
+        $this->get(route('register'))->assertStatus(200)->assertSee('password_confirmation');
+        $this->actingAs($reader)->get(route('user.dashboard'))
+            ->assertStatus(200)
+            ->assertSee('tab-reader-library')
+            ->assertSee('tab-reader-support')
+            ->assertSee('tab-reader-profile');
+        $this->actingAs($author)->get(route('author.dashboard'))
+            ->assertStatus(200)
+            ->assertSee('author-charts.js');
+        $this->actingAs($author)->get(route('author.posts.create'))
+            ->assertStatus(200)
+            ->assertSee('data-upload-url');
+        $this->actingAs($admin)->get(route('admin.dashboard'))
+            ->assertStatus(200)
+            ->assertSee('tab-admin-pending')
+            ->assertSee('tab-admin-taxonomy')
+            ->assertSee('tab-admin-feedback')
+            ->assertSee('tab-admin-users')
+            ->assertSee('tab-admin-settings')
+            ->assertSee('data-upload-url');
     }
 }
