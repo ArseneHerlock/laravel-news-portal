@@ -85,7 +85,7 @@
           </div>
 
           <a href="{{ route('author.saved') }}" class="nav-link {{ request()->routeIs('author.saved') ? 'active' : '' }}">
-            <x-mc-icon name="chest" :size="15" /><span>Rương bài đã lưu</span>
+            <x-mc-icon name="chest" :size="15" /><span>Bài viết đã lưu</span>
           </a>
           <a href="{{ route('author.profile') }}" class="nav-link {{ request()->routeIs('author.profile*') ? 'active' : '' }}">
             <i class="fas fa-user-edit"></i><span>Hồ sơ Tác giả</span>

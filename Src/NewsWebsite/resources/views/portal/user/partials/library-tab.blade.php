@@ -9,7 +9,7 @@
         <div class="p-3">
           @if($bookmarks->isEmpty())
             <div class="text-center py-4 text-muted">
-              <p class="mb-2">Rương bài lưu đang trống.</p>
+              <p class="mb-2">Danh sách bài đã lưu đang trống.</p>
               <a href="{{ route('blogs.index') }}" class="btn btn-sm btn-primary">Khám phá bài viết</a>
             </div>
           @else

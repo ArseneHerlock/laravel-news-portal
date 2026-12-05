@@ -48,7 +48,7 @@
   <ul class="nav nav-tabs mc-portal-tabs mb-4" role="tablist">
     <li class="nav-item" role="presentation">
       <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-reader-library" type="button" role="tab">
-        <x-mc-icon name="chest" :size="15" class="me-1" />Rương bài &amp; Bình luận
+        <x-mc-icon name="chest" :size="15" class="me-1" />Bài đã lưu &amp; Bình luận
       </button>
     </li>
     <li class="nav-item" role="presentation">

@@ -84,7 +84,7 @@
                       <a href="{{ route('blogs.show', $sub->slug) }}">{{ Str::limit($sub->title, 72) }}</a>
                     </h3>
                     <div class="news-meta">
-                      {{ ($sub->published_at ?? $sub->created_at)->format('d/m/Y') }} • {{ $sub->reading_time }} phút
+                      {{ ($sub->published_at ?? $sub->created_at)->format('d/m/Y') }}
                     </div>
                   </article>
                 </div>
@@ -112,7 +112,7 @@
                     <a href="{{ route('blogs.show', $pop->slug) }}">{{ Str::limit($pop->title, 78) }}</a>
                   </h3>
                   <div class="news-meta">
-                    <i class="far fa-eye me-1"></i>{{ number_format($pop->views_count) }} lượt xem • {{ $pop->reading_time }} phút
+                    <i class="far fa-eye me-1"></i>{{ number_format($pop->views_count) }} lượt xem
                   </div>
                 </div>
               </article>
@@ -135,7 +135,7 @@
         <!-- Luồng Tin mới nhất (8 cột) -->
         <div class="col-lg-8">
           <div class="section-heading">
-            <h2><x-mc-icon name="book" :size="18" class="me-2" />Tin mới nhất &amp; Phân tích</h2>
+            <h2><x-mc-icon name="book" :size="18" class="me-2" />Tin mới nhất</h2>
             <a href="{{ route('blogs.index') }}" class="small fw-semibold text-primary">
               Xem tất cả <i class="fas fa-angle-right ms-1"></i>
             </a>

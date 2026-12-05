@@ -52,12 +52,12 @@
                     @csrf
                     <button type="submit" class="btn btn-sm rounded-1 {{ $isBookmarked ? 'btn-primary' : 'btn-outline-primary' }}">
                       <x-mc-icon name="chest" :size="15" class="me-1" />
-                      {{ $isBookmarked ? 'Đã cất vào rương' : 'Lưu vào rương' }}
+                      {{ $isBookmarked ? 'Đã lưu bài viết' : 'Lưu bài viết' }}
                     </button>
                   </form>
                 @else
                   <a href="{{ route('login') }}" class="btn btn-sm btn-outline-primary rounded-1">
-                    <x-mc-icon name="chest" :size="15" class="me-1" /> Lưu vào rương
+                    <x-mc-icon name="chest" :size="15" class="me-1" /> Lưu bài viết
                   </a>
                 @endauth
               </div>
@@ -65,17 +65,55 @@
 
             <h1 class="display-6 fw-bold mb-3 lh-sm">{{ $post->title }}</h1>
 
-            <div class="d-flex flex-wrap align-items-center gap-3 pb-3 mb-3 border-bottom news-meta">
-              <div class="d-flex align-items-center gap-2">
-                <img src="{{ $post->author?->avatar_url ?? asset(config('huit.defaults.avatar_author')) }}" alt="{{ $post->author?->name }}" class="rounded-circle" style="width: 32px; height: 32px; object-fit: cover;" />
-                <span class="fw-semibold text-body">
-                  <a href="{{ route('blogs.author', $post->author?->username) }}">{{ $post->author?->name }}</a>
-                </span>
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 pb-3 mb-3 border-bottom news-meta">
+              <div class="d-flex flex-wrap align-items-center gap-3">
+                <div class="d-flex align-items-center gap-2">
+                  <img src="{{ $post->author?->avatar_url ?? asset(config('huit.defaults.avatar_author')) }}" alt="{{ $post->author?->name }}" class="rounded-circle" style="width: 32px; height: 32px; object-fit: cover;" />
+                  <span class="fw-semibold text-body">
+                    <a href="{{ route('blogs.author', $post->author?->username) }}">{{ $post->author?->name }}</a>
+                  </span>
+                </div>
+                <span>•</span>
+                <span>{{ ($post->published_at ?? $post->created_at)->format('d/m/Y, H:i') }}</span>
+                <span>•</span>
+                <span>{{ $post->approvedComments->count() }} bình luận</span>
               </div>
-              <span>•</span>
-              <span>{{ ($post->published_at ?? $post->created_at)->format('d/m/Y, H:i') }}</span>
-              <span>•</span>
-              <span>{{ $post->approvedComments->count() }} bình luận</span>
+
+              <div class="d-inline-flex align-items-center gap-1" id="post-vote-controls">
+                @auth
+                  <form action="{{ route('blogs.vote.toggle', $post) }}" method="POST" class="d-inline">
+                    @csrf
+                    <input type="hidden" name="vote" value="1" />
+                    <button type="submit"
+                            class="btn btn-sm rounded-1 {{ $userVote === 1 ? 'btn-success' : 'btn-outline-success' }}"
+                            title="Upvote bài viết">
+                      <i class="fas fa-arrow-up me-1"></i>Upvote ({{ $upvotesCount }})
+                    </button>
+                  </form>
+                  <span class="px-2 fw-bold text-body" title="Điểm ròng (Upvote - Downvote)">
+                    {{ $upvotesCount - $downvotesCount }}
+                  </span>
+                  <form action="{{ route('blogs.vote.toggle', $post) }}" method="POST" class="d-inline">
+                    @csrf
+                    <input type="hidden" name="vote" value="-1" />
+                    <button type="submit"
+                            class="btn btn-sm rounded-1 {{ $userVote === -1 ? 'btn-danger' : 'btn-outline-danger' }}"
+                            title="Downvote bài viết">
+                      <i class="fas fa-arrow-down me-1"></i>Downvote ({{ $downvotesCount }})
+                    </button>
+                  </form>
+                @else
+                  <a href="{{ route('login') }}" class="btn btn-sm btn-outline-success rounded-1" title="Đăng nhập để Upvote">
+                    <i class="fas fa-arrow-up me-1"></i>Upvote ({{ $upvotesCount }})
+                  </a>
+                  <span class="px-2 fw-bold text-body" title="Điểm ròng (Upvote - Downvote)">
+                    {{ $upvotesCount - $downvotesCount }}
+                  </span>
+                  <a href="{{ route('login') }}" class="btn btn-sm btn-outline-danger rounded-1" title="Đăng nhập để Downvote">
+                    <i class="fas fa-arrow-down me-1"></i>Downvote ({{ $downvotesCount }})
+                  </a>
+                @endauth
+              </div>
             </div>
 
             @if($post->summary)

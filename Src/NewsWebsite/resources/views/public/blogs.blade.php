@@ -65,8 +65,8 @@
               @endif
               <select name="sort" class="form-select form-select-sm" onchange="this.form.submit()">
                 <option value="latest" {{ $sort === 'latest' ? 'selected' : '' }}>Mới nhất</option>
-                <option value="hot" {{ $sort === 'hot' ? 'selected' : '' }}>Thịnh hành (Reddit Hot)</option>
-                <option value="best" {{ $sort === 'best' ? 'selected' : '' }}>Chất lượng nhất (Wilson)</option>
+                <option value="hot" {{ $sort === 'hot' ? 'selected' : '' }}>Thịnh hành</option>
+                <option value="best" {{ $sort === 'best' ? 'selected' : '' }}>Chất lượng nhất</option>
                 <option value="popular" {{ $sort === 'popular' ? 'selected' : '' }}>Đọc nhiều nhất</option>
               </select>
               @if($activeCategory || $activeTag || $search !== '')
@@ -107,6 +107,8 @@
                         </a>
                         <span><i class="far fa-calendar-alt me-1"></i>{{ ($post->published_at ?? $post->created_at)->format('d/m/Y') }}</span>
                         <span><i class="far fa-eye me-1"></i>{{ number_format($post->views_count) }} lượt xem</span>
+                        <span class="text-success"><i class="fas fa-arrow-up me-1"></i>{{ (int) ($post->upvotes_count ?? 0) }}</span>
+                        <span class="text-danger"><i class="fas fa-arrow-down me-1"></i>{{ (int) ($post->downvotes_count ?? 0) }}</span>
                       </div>
                     </div>
                   </div>
