@@ -163,8 +163,21 @@ class AuthController extends Controller
             ->with('success', 'Đã chuyển sang tài khoản: '.$user->name.' ('.strtoupper($role).')');
     }
 
+    public function redirectToDashboard(Request $request): RedirectResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        return redirect($user->dashboardRoute());
+    }
+
     public static function isDemoEnabled(): bool
     {
+        $override = config('huit.demo.enabled');
+        if ($override !== null && $override !== '' && ! filter_var($override, FILTER_VALIDATE_BOOLEAN)) {
+            return false;
+        }
+
         return app()->environment(['local', 'testing']) || (bool) config('app.debug');
     }
 }

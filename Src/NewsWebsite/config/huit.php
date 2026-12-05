@@ -63,6 +63,7 @@ return [
     ],
 
     'demo' => [
+        'enabled' => env('HUIT_DEMO_ENABLED'),
         'password' => env('HUIT_DEMO_PASSWORD', 'password'),
         'accounts' => [
             'admin' => env('HUIT_DEMO_ADMIN_EMAIL', 'admin@gmail.com'),
