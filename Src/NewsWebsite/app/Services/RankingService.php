@@ -9,35 +9,35 @@ use Carbon\CarbonInterface;
 class RankingService
 {
     /**
-     * Classic Reddit "Hot" ranking algorithm:
+     * Classic Reddit "Hot" ranking algorithm using net votes (s = upvotes - downvotes):
      * score = log10(max(|s|, 1)) + (sign(s) * (epoch_seconds - epoch_offset)) / 45000.
      */
-    public function redditHotScore(int $netEngagement, CarbonInterface $publishedAt): float
+    public function redditHotScore(int $netVotes, CarbonInterface $publishedAt): float
     {
         $epoch = (int) config('huit.ranking.reddit_epoch', 1134028003);
         $decay = max(1, (int) config('huit.ranking.reddit_decay_seconds', 45000));
 
-        $order = log10(max(abs($netEngagement), 1));
-        $sign = $netEngagement <=> 0;
+        $order = log10(max(abs($netVotes), 1));
+        $sign = $netVotes <=> 0;
         $seconds = $publishedAt->getTimestamp() - $epoch;
 
         return round($order + (($sign * $seconds) / $decay), 7);
     }
 
     /**
-     * Evan Miller's Wilson Score Lower Bound (95% confidence interval by default).
-     * Prevents small-sample items (e.g. 1/1 = 100%) from outranking proven high-volume items.
+     * Evan Miller's Wilson Score Lower Bound (95% confidence interval by default):
+     * ranks posts by upvotes (u) over total votes (n = u + d) without small-sample bias.
      */
-    public function wilsonScore(int $positives, int $totalTrials, ?float $z = null): float
+    public function wilsonScore(int $upvotes, int $totalVotes, ?float $z = null): float
     {
-        if ($totalTrials <= 0 || $positives <= 0) {
+        if ($totalVotes <= 0 || $upvotes <= 0) {
             return 0.0;
         }
 
         $z ??= (float) config('huit.ranking.wilson_z', 1.96);
-        $p = min(1.0, $positives / $totalTrials);
+        $p = min(1.0, $upvotes / $totalVotes);
         $z2 = $z * $z;
-        $n = (float) $totalTrials;
+        $n = (float) $totalVotes;
 
         $numerator = $p + ($z2 / (2 * $n)) - $z * sqrt((($p * (1 - $p)) + ($z2 / (4 * $n))) / $n);
         $denominator = 1 + ($z2 / $n);
@@ -46,7 +46,7 @@ class RankingService
     }
 
     /**
-     * Recompute and persist hot_score and quality_score for a single post from DB signals.
+     * Recompute and persist hot_score and quality_score for a single post from upvote/downvote counts.
      */
     public function refreshPostScores(Post $post): Post
     {
@@ -58,12 +58,11 @@ class RankingService
             return $post;
         }
 
-        $views = max(0, (int) $post->views_count);
-        $bookmarks = $post->bookmarks()->count();
-        $comments = $post->comments()->where('status', 'approved')->count();
+        $upvotes = $post->upvotes()->count();
+        $downvotes = $post->downvotes()->count();
         $refDate = $post->published_at ?? $post->created_at ?? now();
 
-        $post->forceFill($this->calculateScores($views, $bookmarks, $comments, $refDate))->saveQuietly();
+        $post->forceFill($this->calculateScores($upvotes, $downvotes, $refDate))->saveQuietly();
 
         return $post;
     }
@@ -75,8 +74,8 @@ class RankingService
     {
         $count = 0;
         Post::withCount([
-            'bookmarks',
-            'comments as approved_comments_count' => fn ($q) => $q->where('status', 'approved'),
+            'upvotes',
+            'downvotes',
         ])->chunkById(100, function ($posts) use (&$count) {
             foreach ($posts as $post) {
                 if ($post->status !== PostStatus::PUBLISHED->value) {
@@ -88,9 +87,8 @@ class RankingService
 
                 $refDate = $post->published_at ?? $post->created_at ?? now();
                 $scores = $this->calculateScores(
-                    max(0, (int) $post->views_count),
-                    (int) $post->bookmarks_count,
-                    (int) $post->approved_comments_count,
+                    (int) $post->upvotes_count,
+                    (int) $post->downvotes_count,
                     $refDate
                 );
 
@@ -105,23 +103,14 @@ class RankingService
     /**
      * @return array{hot_score: float, quality_score: float}
      */
-    private function calculateScores(int $views, int $bookmarks, int $comments, CarbonInterface $refDate): array
+    private function calculateScores(int $upvotes, int $downvotes, CarbonInterface $refDate): array
     {
-        $hotWeights = config('huit.ranking.hot_weights', ['view' => 1, 'bookmark' => 15, 'comment' => 10]);
-        $netEngagement = max(
-            1,
-            ($views * (int) ($hotWeights['view'] ?? 1))
-                + ($bookmarks * (int) ($hotWeights['bookmark'] ?? 15))
-                + ($comments * (int) ($hotWeights['comment'] ?? 10))
-        );
-
-        $qualityWeights = config('huit.ranking.quality_weights', ['bookmark' => 3, 'comment' => 2]);
-        $positives = ($bookmarks * (int) ($qualityWeights['bookmark'] ?? 3))
-            + ($comments * (int) ($qualityWeights['comment'] ?? 2));
+        $netVotes = $upvotes - $downvotes;
+        $totalVotes = $upvotes + $downvotes;
 
         return [
-            'hot_score' => $this->redditHotScore($netEngagement, $refDate),
-            'quality_score' => $this->wilsonScore($positives, max($views, $positives)),
+            'hot_score' => $this->redditHotScore($netVotes, $refDate),
+            'quality_score' => $this->wilsonScore($upvotes, $totalVotes),
         ];
     }
 }

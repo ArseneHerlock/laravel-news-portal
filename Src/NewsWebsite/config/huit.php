@@ -28,15 +28,6 @@ return [
         'reddit_epoch' => 1134028003,      // Classic Reddit epoch: Dec 8, 2005 UTC
         'reddit_decay_seconds' => 45000,   // 12.5 hours per log10 order of magnitude
         'wilson_z' => 1.96,                // 95% confidence interval z-score
-        'hot_weights' => [
-            'view' => 1,
-            'bookmark' => 15,
-            'comment' => 10,
-        ],
-        'quality_weights' => [
-            'bookmark' => 3,
-            'comment' => 2,
-        ],
     ],
 
     'defaults' => [
@@ -55,7 +46,7 @@ return [
             'footer_description' => 'Huit là nền tảng xuất bản báo điện tử đa vai trò xây dựng bằng Laravel, TiDB Cloud và Bootstrap 5.',
             'footer_copyright' => 'Huit News — Báo Điện Tử Đa Vai Trò (Giấy phép MIT).',
             'newsletter_kicker' => 'Điểm tin sáng',
-            'newsletter_title' => 'Rương bản tin Huit hằng ngày',
+            'newsletter_title' => 'Bản tin Huit hằng ngày',
             'newsletter_desc' => 'Nhận các bài phân tích công nghệ và tin tức nổi bật qua email.',
             'about_image' => 'assets/img/newsroom.jpg',
             'contact_image' => 'assets/img/contact-desk.jpg',
