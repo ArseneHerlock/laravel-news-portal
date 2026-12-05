@@ -6,6 +6,7 @@ use App\Mail\ResetPasswordMail;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
@@ -62,7 +63,7 @@ class ForgotPasswordController extends Controller
 
         Mail::to($user->email)->send(new ResetPasswordMail($resetUrl, $user->name, $expireMinutes));
 
-        return back()->with('status', 'Đã gửi liên kết đặt lại mật khẩu tới ' . $user->email . '. Vui lòng kiểm tra hộp thư (kể cả mục Spam).');
+        return back()->with('status', 'Đã gửi liên kết đặt lại mật khẩu tới '.$user->email.'. Vui lòng kiểm tra hộp thư (kể cả mục Spam).');
     }
 
     public function showResetForm(Request $request, string $token): View
@@ -96,7 +97,7 @@ class ForgotPasswordController extends Controller
         }
 
         $expireMinutes = (int) config('auth.passwords.users.expire', 60);
-        if ($record->created_at && now()->diffInMinutes($record->created_at) > $expireMinutes) {
+        if ($record->created_at && Carbon::parse($record->created_at)->addMinutes($expireMinutes)->isPast()) {
             DB::table('password_reset_tokens')->where('email', $email)->delete();
 
             return back()->withErrors([

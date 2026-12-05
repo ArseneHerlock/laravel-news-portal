@@ -19,12 +19,12 @@ Route::get('/author-profile/{username?}', [PublicNewsController::class, 'author'
 Route::get('/about', [PublicNewsController::class, 'about'])->name('pages.about');
 Route::get('/contact', [PublicNewsController::class, 'contact'])->name('pages.contact');
 Route::post('/contact', [PublicNewsController::class, 'submitContact'])
-    ->middleware('throttle:5,1')
+    ->middleware('throttle:5,1,contact')
     ->name('pages.contact.submit');
 Route::get('/privacy-policy', [PublicNewsController::class, 'privacyPolicy'])->name('pages.privacy');
 
 Route::post('/newsletter/subscribe', [PublicNewsController::class, 'subscribeNewsletter'])
-    ->middleware('throttle:5,1')
+    ->middleware('throttle:5,1,newsletter')
     ->name('newsletter.subscribe');
 Route::post('/follow/author/{author}', [SubscriptionController::class, 'toggleAuthor'])
     ->middleware('throttle:20,1')
@@ -47,17 +47,17 @@ Route::post('/login', [AuthController::class, 'login'])
 
 Route::get('/forgot-password', [ForgotPasswordController::class, 'showLinkRequestForm'])->name('password.request');
 Route::post('/forgot-password', [ForgotPasswordController::class, 'sendResetLinkEmail'])
-    ->middleware('throttle:5,1')
+    ->middleware('throttle:5,1,forgot-password')
     ->name('password.email');
 Route::get('/reset-password/{token}', [ForgotPasswordController::class, 'showResetForm'])->name('password.reset');
 Route::post('/reset-password', [ForgotPasswordController::class, 'reset'])
-    ->middleware('throttle:5,1')
+    ->middleware('throttle:5,1,reset-password')
     ->name('password.update');
 
 Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
 Route::get('/user/register', [AuthController::class, 'showRegister'])->name('user.register');
 Route::post('/register', [AuthController::class, 'register'])
-    ->middleware('throttle:5,1')
+    ->middleware('throttle:5,1,register')
     ->name('register.submit');
 
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
@@ -71,7 +71,7 @@ Route::get('/auth/{provider}/callback', [SocialAuthController::class, 'callback'
     ->name('social.callback');
 
 Route::middleware('auth')->group(function () {
-    Route::get('/dashboard', fn () => redirect(auth()->user()->dashboardRoute()))->name('dashboard');
+    Route::get('/dashboard', [AuthController::class, 'redirectToDashboard'])->name('dashboard');
 
     Route::post('/blog/{post}/comments', [PublicNewsController::class, 'storeComment'])
         ->middleware('throttle:10,1')
