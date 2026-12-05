@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8"?>
+<mxfile host="app.diagrams.net" modified="2026-12-06T03:32:00.000Z" agent="Antigravity" version="24.7.17">
+  <diagram id="huit_system_architecture" name="Kiến trúc hệ thống Huit News">
+    <mxGraphModel dx="1260" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1160" pageHeight="756" background="#ffffff" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="title_box" value="&lt;b style=&quot;font-size:15px; color:#0f172a;&quot;&gt;KIẾN TRÚC HỆ THỐNG — HUIT NEWS PORTAL&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:11px; color:#64748b;&quot;&gt;Mô hình phân tầng 4 lớp: Client • Docker (Render) • Laravel 13 MVC • TiDB Cloud &amp;amp; Cloud Services&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#cbd5e1;strokeWidth=1;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="40" y="18" width="1080" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="tier1_bg" value="&lt;b style=&quot;font-size:11.5px; color:#334155;&quot;&gt;1. TẦNG NGƯỜI DÙNG (CLIENT TIER)&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8fafc;strokeColor=#94a3b8;strokeWidth=1.5;verticalAlign=top;align=left;spacingLeft=12;spacingTop=6;" parent="1" vertex="1">
+          <mxGeometry x="40" y="84" width="1080" height="106" as="geometry"/>
+        </mxCell>
+        <mxCell id="cli_reader" value="&lt;b style=&quot;font-size:12px;&quot;&gt;Độc giả &amp;amp; Khách&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#475569;&quot;&gt;Đọc tin, Vote, Lưu bài, Bình luận&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#64748b;strokeWidth=1.4;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="65" y="118" width="230" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="cli_author" value="&lt;b style=&quot;font-size:12px;&quot;&gt;Tác giả&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#475569;&quot;&gt;Soạn bài, Thống kê, Hỗ trợ&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#64748b;strokeWidth=1.4;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="325" y="118" width="230" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="cli_admin" value="&lt;b style=&quot;font-size:12px;&quot;&gt;Quản trị viên&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#475569;&quot;&gt;Kiểm duyệt, Phân quyền, CMS&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#64748b;strokeWidth=1.4;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="585" y="118" width="230" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="cli_rss" value="&lt;b style=&quot;font-size:12px;&quot;&gt;RSS / Email Clients&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#475569;&quot;&gt;Nhận nguồn tin XML &amp;amp; Thông báo&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#64748b;strokeWidth=1.4;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="845" y="118" width="230" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="tier2_bg" value="&lt;b style=&quot;font-size:11.5px; color:#3730a3;&quot;&gt;2. TẦNG HẠ TẦNG MẠNG &amp;amp; CONTAINER (RENDER CLOUD)&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eef2ff;strokeColor=#6366f1;strokeWidth=1.5;verticalAlign=top;align=left;spacingLeft=12;spacingTop=6;" parent="1" vertex="1">
+          <mxGeometry x="40" y="220" width="1080" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge_proxy" value="&lt;b style=&quot;font-size:12px; color:#1e1b4b;&quot;&gt;Render HTTPS Reverse Proxy&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#3730a3;&quot;&gt;SSL/TLS Port 443 • Định tuyến &amp;amp; Health Check&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#6366f1;strokeWidth=1.4;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="120" y="254" width="360" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge_docker" value="&lt;b style=&quot;font-size:12px; color:#1e1b4b;&quot;&gt;Docker Container (PHP 8.4 + Apache)&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#3730a3;&quot;&gt;Web Server • Cache cấu hình &amp;amp; Chứng chỉ SSL&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dbeafe;strokeColor=#2563eb;strokeWidth=1.5;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="600" y="254" width="400" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="tier3_bg" value="&lt;b style=&quot;font-size:11.5px; color:#1e40af;&quot;&gt;3. TẦNG ỨNG DỤNG (LARAVEL 13 MVC)&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eff6ff;strokeColor=#3b82f6;strokeWidth=1.5;verticalAlign=top;align=left;spacingLeft=12;spacingTop=6;" parent="1" vertex="1">
+          <mxGeometry x="40" y="352" width="1080" height="190" as="geometry"/>
+        </mxCell>
+        <mxCell id="app_guard" value="&lt;b style=&quot;font-size:12px; color:#0f172a;&quot;&gt;Routing &amp;amp; Bảo mật&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#334155;&quot;&gt;Định tuyến • Middleware RBAC&lt;br&gt;Xác thực &amp;amp; Giới hạn truy cập&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#3b82f6;strokeWidth=1.4;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="65" y="392" width="215" height="130" as="geometry"/>
+        </mxCell>
+        <mxCell id="app_ctrl" value="&lt;b style=&quot;font-size:12px; color:#0f172a;&quot;&gt;Controllers&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#334155;&quot;&gt;Điều phối Công khai, Độc giả, Tác giả &amp;amp; Quản trị&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dbeafe;strokeColor=#2563eb;strokeWidth=1.5;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="325" y="392" width="250" height="58" as="geometry"/>
+        </mxCell>
+        <mxCell id="app_view" value="&lt;b style=&quot;font-size:12px; color:#0f172a;&quot;&gt;Blade Views &amp;amp; Frontend&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#334155;&quot;&gt;Giao diện Responsive • TinyMCE • Chart.js&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#64748b;strokeWidth=1.3;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="325" y="466" width="250" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="app_services" value="&lt;b style=&quot;font-size:12px; color:#0f172a;&quot;&gt;Services &amp;amp; Tiện ích&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#334155;&quot;&gt;Xếp hạng (Hot/Wilson) • Gửi Mail&lt;br&gt;Thống kê • Lưu trữ Cloud • Lọc XSS&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dbeafe;strokeColor=#2563eb;strokeWidth=1.5;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="620" y="392" width="240" height="130" as="geometry"/>
+        </mxCell>
+        <mxCell id="app_orm" value="&lt;b style=&quot;font-size:12px; color:#0f172a;&quot;&gt;Eloquent ORM&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#334155;&quot;&gt;Models &amp;amp; Truy vấn CSDL&lt;br&gt;(22 Bảng dữ liệu)&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#3b82f6;strokeWidth=1.4;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="905" y="392" width="190" height="130" as="geometry"/>
+        </mxCell>
+        <mxCell id="tier4_bg" value="&lt;b style=&quot;font-size:11.5px; color:#92400e;&quot;&gt;4. TẦNG DỮ LIỆU &amp;amp; DỊCH VỤ ĐÁM MÂY NGOÀI (DATA &amp;amp; EXTERNAL SERVICES)&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fffbeb;strokeColor=#d97706;strokeWidth=1.5;dashed=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=6;" parent="1" vertex="1">
+          <mxGeometry x="40" y="582" width="1080" height="154" as="geometry"/>
+        </mxCell>
+        <mxCell id="ext_oauth" value="&lt;b style=&quot;font-size:12px; color:#1e293b;&quot;&gt;Google OAuth 2.0&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#475569;&quot;&gt;Đăng nhập nhanh bằng Google&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f1f5f9;strokeColor=#64748b;strokeWidth=1.5;dashed=1;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="65" y="624" width="215" height="90" as="geometry"/>
+        </mxCell>
+        <mxCell id="ext_smtp" value="&lt;b style=&quot;font-size:12px; color:#581c87;&quot;&gt;Dịch vụ Email SMTP&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#6b21a8;&quot;&gt;SendPulse / Gmail SMTP&lt;br&gt;Thông báo &amp;amp; Đặt lại mật khẩu&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f3e8ff;strokeColor=#9333ea;strokeWidth=1.5;dashed=1;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="325" y="624" width="250" height="90" as="geometry"/>
+        </mxCell>
+        <mxCell id="ext_s3" value="&lt;b style=&quot;font-size:12px; color:#14532d;&quot;&gt;Supabase Storage (S3)&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#166534;&quot;&gt;Lưu trữ ảnh, Avatar &amp;amp; Tệp đính kèm&lt;/span&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#16a34a;strokeWidth=1.5;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="620" y="624" width="240" height="90" as="geometry"/>
+        </mxCell>
+        <mxCell id="ext_tidb" value="&lt;b style=&quot;font-size:12px; color:#7c2d12;&quot;&gt;TiDB Cloud (MySQL)&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px; color:#9a3412;&quot;&gt;CSDL phân tán (SSL/TLS)&lt;/span&gt;" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=12;fillColor=#ffedd5;strokeColor=#ea580c;strokeWidth=1.6;align=center;verticalAlign=middle;" parent="1" vertex="1">
+          <mxGeometry x="905" y="620" width="190" height="98" as="geometry"/>
+        </mxCell>
+        <mxCell id="e1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2563eb;strokeWidth=1.6;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;fontSize=9.5;fontColor=#1e3a8a;exitX=0.5;exitY=1;entryX=0.2;entryY=0;" parent="1" edge="1" source="cli_reader" target="edge_proxy">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="180" y="200"/><mxPoint x="192" y="200"/></Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e2" value="HTTPS" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2563eb;strokeWidth=1.6;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;fontSize=9.5;fontColor=#1e3a8a;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" parent="1" edge="1" source="cli_author" target="edge_proxy">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="440" y="204"/><mxPoint x="300" y="204"/></Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2563eb;strokeWidth=1.6;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;fontSize=9.5;fontColor=#1e3a8a;exitX=0.5;exitY=1;entryX=0.75;entryY=0;" parent="1" edge="1" source="cli_admin" target="edge_proxy">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="700" y="208"/><mxPoint x="390" y="208"/></Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e4" value="RSS / Link" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7c3aed;strokeWidth=1.5;dashed=1;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;fontSize=9.5;fontColor=#581c87;exitX=0.5;exitY=1;entryX=0.9;entryY=0;" parent="1" edge="1" source="cli_rss" target="edge_proxy">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="960" y="212"/><mxPoint x="444" y="212"/></Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e5" value="Proxy" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2563eb;strokeWidth=1.6;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;fontSize=9.5;fontColor=#1e3a8a;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" parent="1" edge="1" source="edge_proxy" target="edge_docker">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e6" value="Request" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2563eb;strokeWidth=1.6;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;fontSize=9.5;fontColor=#1e3a8a;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" parent="1" edge="1" source="edge_docker" target="app_guard">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="800" y="336"/><mxPoint x="172" y="336"/></Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e7" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2563eb;strokeWidth=1.6;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;fontSize=9.5;fontColor=#1e3a8a;exitX=1;exitY=0.25;entryX=0;entryY=0.5;" parent="1" edge="1" source="app_guard" target="app_ctrl">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e8" value="HTML" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2563eb;strokeWidth=1.6;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;fontSize=9.5;fontColor=#1e3a8a;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" parent="1" edge="1" source="app_ctrl" target="app_view">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e9" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2563eb;strokeWidth=1.6;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;fontSize=9.5;fontColor=#1e3a8a;exitX=1;exitY=0.5;entryX=0;entryY=0.22;" parent="1" edge="1" source="app_ctrl" target="app_services">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e10" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#2563eb;strokeWidth=1.6;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;fontSize=9.5;fontColor=#1e3a8a;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" parent="1" edge="1" source="app_services" target="app_orm">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e11" value="OAuth 2.0" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7c3aed;strokeWidth=1.5;dashed=1;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;fontSize=9.5;fontColor=#581c87;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" parent="1" edge="1" source="app_guard" target="ext_oauth">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e12" value="SMTP" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7c3aed;strokeWidth=1.5;dashed=1;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;fontSize=9.5;fontColor=#581c87;exitX=0.25;exitY=1;entryX=0.5;entryY=0;" parent="1" edge="1" source="app_services" target="ext_smtp">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="680" y="562"/><mxPoint x="450" y="562"/></Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e13" value="S3 API" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#d97706;strokeWidth=1.6;endArrow=block;endFill=1;startArrow=block;startFill=1;labelBackgroundColor=#ffffff;fontSize=9.5;fontColor=#92400e;exitX=0.65;exitY=1;entryX=0.5;entryY=0;" parent="1" edge="1" source="app_services" target="ext_s3">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="776" y="562"/><mxPoint x="740" y="562"/></Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e14" value="SQL (TLS)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#d97706;strokeWidth=1.6;endArrow=block;endFill=1;startArrow=block;startFill=1;labelBackgroundColor=#ffffff;fontSize=9.5;fontColor=#92400e;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" parent="1" edge="1" source="app_orm" target="ext_tidb">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
