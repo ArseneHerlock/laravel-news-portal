@@ -33,27 +33,11 @@
             <div class="row g-3 mb-3">
               <div class="col-md-6">
                 <label class="form-label small fw-semibold" for="password">Mật khẩu <span class="text-danger">*</span></label>
-                <div class="password-input-wrapper position-relative">
-                  <input type="password" name="password" id="password"
-                         class="form-control @error('password') is-invalid @enderror"
-                         placeholder="Tối thiểu 6 ký tự" required />
-                  <button type="button" class="password-toggle-btn" data-toggle-password="password" aria-label="Ẩn/hiện mật khẩu">
-                    <svg class="eye-icon" id="eyeIcon-password" width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/></svg>
-                    <svg class="eye-off-icon" id="eyeOffIcon-password" width="18" height="18" viewBox="0 0 24 24" fill="none" style="display: none;"><path d="m1 1 22 22" stroke="currentColor" stroke-width="2"/></svg>
-                  </button>
-                </div>
+                <x-password-input id="password" name="password" placeholder="Tối thiểu 6 ký tự" sizeClass="" :iconSize="18" />
               </div>
               <div class="col-md-6">
                 <label class="form-label small fw-semibold" for="password_confirmation">Xác nhận mật khẩu <span class="text-danger">*</span></label>
-                <div class="password-input-wrapper position-relative">
-                  <input type="password" name="password_confirmation" id="password_confirmation"
-                         class="form-control"
-                         placeholder="Nhập lại mật khẩu" required />
-                  <button type="button" class="password-toggle-btn" data-toggle-password="password_confirmation" aria-label="Ẩn/hiện mật khẩu">
-                    <svg class="eye-icon" id="eyeIcon-password_confirmation" width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/></svg>
-                    <svg class="eye-off-icon" id="eyeOffIcon-password_confirmation" width="18" height="18" viewBox="0 0 24 24" fill="none" style="display: none;"><path d="m1 1 22 22" stroke="currentColor" stroke-width="2"/></svg>
-                  </button>
-                </div>
+                <x-password-input id="password_confirmation" name="password_confirmation" placeholder="Nhập lại mật khẩu" sizeClass="" :iconSize="18" />
               </div>
             </div>
 

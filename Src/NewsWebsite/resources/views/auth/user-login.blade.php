@@ -55,15 +55,7 @@
                 <label class="form-label small fw-semibold mb-1" for="password">Mật khẩu</label>
                 <a href="{{ route('password.request') }}" class="small text-primary">Quên mật khẩu?</a>
               </div>
-              <div class="password-input-wrapper position-relative">
-                <input type="password" name="password" id="password"
-                       class="form-control form-control-lg pe-5 @error('password') is-invalid @enderror"
-                       placeholder="Nhập mật khẩu" required />
-                <button type="button" class="password-toggle-btn" data-toggle-password="password" aria-label="Ẩn/hiện mật khẩu">
-                  <svg class="eye-icon" id="eyeIcon-password" width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/></svg>
-                  <svg class="eye-off-icon" id="eyeOffIcon-password" width="20" height="20" viewBox="0 0 24 24" fill="none" style="display: none;"><path d="m1 1 22 22" stroke="currentColor" stroke-width="2"/><path d="m6.71 6.71c-1.82 1.31-3.71 3.64-3.71 5.29s4 8 11 8c1.75 0 3.35-.39 4.71-1.07" stroke="currentColor" stroke-width="2"/></svg>
-                </button>
-              </div>
+              <x-password-input id="password" name="password" placeholder="Nhập mật khẩu" />
               @error('password')
                 <div class="invalid-feedback d-block">{{ $message }}</div>
               @enderror

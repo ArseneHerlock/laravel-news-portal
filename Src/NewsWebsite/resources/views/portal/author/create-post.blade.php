@@ -37,7 +37,9 @@
       <form id="post-editor-form"
             action="{{ $post ? route('author.posts.update', $post) : route('author.posts.store') }}"
             method="POST"
-            enctype="multipart/form-data">
+            enctype="multipart/form-data"
+            data-upload-url="{{ route('author.media.upload') }}"
+            data-csrf-token="{{ csrf_token() }}">
         @csrf
         @if($post)
           @method('PUT')
@@ -251,8 +253,8 @@
           { selector: '#summary', height: 240, plainText: true },
           { selector: '#content', height: 420 },
         ], {
-          uploadUrl: @json(route('author.media.upload')),
-          csrfToken: @json(csrf_token()),
+          uploadUrl: form?.dataset.uploadUrl || '',
+          csrfToken: form?.dataset.csrfToken || '',
         });
       }
 

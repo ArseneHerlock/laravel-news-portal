@@ -12,7 +12,7 @@
     <input type="email"
            name="email"
            class="form-control form-control-sm"
-           style="width: {{ $compact ? '175px' : '210px' }};"
+           @if($compact) style="width: 175px;" @else style="width: 210px;" @endif
            placeholder="Email nhận bài mới..."
            required />
   @endguest

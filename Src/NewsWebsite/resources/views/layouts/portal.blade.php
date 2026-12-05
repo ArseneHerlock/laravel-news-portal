@@ -45,19 +45,19 @@
             <i class="fas fa-plus-circle"></i><span>Viết bài mới</span>
           </a>
           <a href="{{ route('admin.dashboard') }}#categories-section" class="nav-link">
-            <i class="fas fa-folder-open"></i><span>Chuyên mục &amp; Thẻ</span>
+            <i class="fas fa-folder-open"></i><span>Chuyên mục </span>
           </a>
           <a href="{{ route('admin.dashboard') }}#comments-section" class="nav-link">
             <i class="fas fa-comments"></i><span>Kiểm duyệt Bình luận</span>
           </a>
           <a href="{{ route('admin.dashboard') }}#users-section" class="nav-link">
-            <i class="fas fa-users-cog"></i><span>Người dùng &amp; Phân quyền</span>
+            <i class="fas fa-users-cog"></i><span>Người dùng</span>
           </a>
           <a href="{{ route('admin.dashboard') }}#messages-section" class="nav-link">
             <i class="fas fa-envelope-open-text"></i><span>Hộp thư Liên hệ</span>
           </a>
           <a href="{{ route('admin.dashboard') }}#settings-section" class="nav-link">
-            <i class="fas fa-sliders-h"></i><span>Cài đặt CMS &amp; Trang tĩnh</span>
+            <i class="fas fa-sliders-h"></i><span>Cài đặt</span>
           </a>
         @elseif($currentUser->isAuthor())
           <a href="{{ route('author.dashboard') }}" class="nav-link {{ request()->routeIs('author.dashboard') ? 'active' : '' }}">
@@ -105,7 +105,7 @@
           Tài khoản cá nhân
         </div>
         <a href="{{ route('user.dashboard') }}" class="nav-link {{ request()->routeIs('user.dashboard') ? 'active' : '' }}">
-          <x-mc-icon name="chest" :size="16" /><span>Rương bài lưu &amp; Hồ sơ</span>
+          <x-mc-icon name="chest" :size="16" /><span> Hồ sơ</span>
         </a>
         <a href="{{ route('home') }}" class="nav-link">
           <i class="fas fa-globe"></i><span>Về trang Tin tức</span>
